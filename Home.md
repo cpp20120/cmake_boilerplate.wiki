@@ -1,811 +1,1505 @@
+# CMake boilerplate: libraries, runtimes and applications
 
+Create a named project from this checkout (or an unpacked source archive):
 
-# CMake Boilerplate – Documentation
-
-## Overview of the Project and Purpose
-
-**CMake Boilerplate** (cpp20120/cmake\_boilerplate) is a fully-featured project template for C++ projects, designed to jump-start development with “batteries included.” Its purpose is to provide a structured foundation that handles common project setup tasks so developers can focus on writing code. This boilerplate integrates a wide range of modern C++ development tools and best practices out of the box:
-
-* **Build System:** Uses CMake (requires CMake 3.26 or newer) with Ninja by default, and comes pre-configured with multiple build types via CMake Presets. This ensures consistent builds on all platforms and easy switching between configurations.
-* **Package Management:** Integrates **vcpkg** for dependency management (manifest mode) on Windows, Linux, and macOS. External libraries can be declared in a `vcpkg.json` manifest and will be automatically acquired.
-* **Testing:** Includes **Google Test (GTest)** for unit tests and **CTest** for test orchestration. A testing framework is set up so you can write tests from day one, and tests can be run via CTest or in CI.
-* **Documentation:** Ready-to-use **Doxygen** configuration (with Graphviz for diagrams) to generate API documentation. Generating docs is as simple as running a CMake target.
-* **Code Quality:** Configured with **clang-format** and **clang-tidy** for code style enforcement and static analysis. It also supports sanitizers (AddressSanitizer, ThreadSanitizer, UB Sanitizer) to catch issues at runtime.
-* **CI/CD Integration:** Provides GitHub Actions workflow for continuous integration (and a template for GitLab CI). The CI is set up with caching (to speed up builds), runs tests, collects coverage (via gcov & lcov), and even builds distributable packages.
-* **Deployment:** Configured to build installers on Windows (via NSIS) and packages on Linux (.DEB and .RPM) as part of the CPack configuration. This makes it easier to generate installable packages for your project.
-* **Development Environment:** Includes helper scripts and Docker support for a consistent dev environment. For example, a Dockerfile and Docker Compose configuration are provided to containerize the build and development setup if needed. Editor/IDE integration is also considered (compile\_commands.json is generated for IDEs, and Visual Studio CMake settings are included).
-
-
-## Folder and File Structure
-
-The repository is organized in a logical way to separate concerns and support multiple components. Below is an overview of the folder and file structure (top-level directories and key files) as provided by the boilerplate:
-
-```text
-├── .github/workflows/        # CI configuration (GitHub Actions YAML):contentReference[oaicite:22]{index=22}
-├── build/                    # Build output directory (generated files, binaries):contentReference[oaicite:23]{index=23}
-├── cmake/                    # CMake modules and scripts for project configuration:contentReference[oaicite:24]{index=24}
-├── docs/                     # Documentation config (Doxygen input files, etc.):contentReference[oaicite:25]{index=25}
-│   ├── CMakeLists.txt        # CMake script to build docs (adds 'docs' target)
-│   ├── generate_docs.py      # (If present) Script to assist Doxygen doc generation
-│   └── Doxyfile.in           # Template Doxygen configuration file
-├── include/                  # Project-wide header files (public headers):contentReference[oaicite:26]{index=26}
-│   └── *.hpp                 # C++ header files
-├── lib/                      # Directory for project libraries (if any):contentReference[oaicite:27]{index=27}
-│   └── lib1_name/            # Example first library module (placeholder):contentReference[oaicite:28]{index=28}
-│       ├── cmake/            # Library-specific CMake scripts or modules
-│       ├── include/          # Headers for this library
-│       ├── src/              # Source files for this library
-│       │   ├── CMakeLists.txt# CMake build script for the library target
-│       │   └── *.cpp         # C++ source files
-│       ├── test/             # Tests for this library
-│       │   └── CMakeLists.txt# CMake script to build/run library tests
-│       └── lib_test_*.cpp    # Unit test source file(s) for the library:contentReference[oaicite:29]{index=29}
-│   └── lib2_name/            # Example second library module (placeholder):contentReference[oaicite:30]{index=30}
-│       ├── ...               # (Same sub-structure as lib1_name)
-├── shaders/                  # Shader files (for graphics projects):contentReference[oaicite:31]{index=31}
-│   └── *.frag, *.vert        # Example fragment/vertex shader files
-├── src/                      # Source code for the main application/executable:contentReference[oaicite:32]{index=32}
-│   ├── CMakeLists.txt        # CMake script to build the main application
-│   └── *.cpp                 # C++ source files for the application
-├── tests/                    # Top-level tests directory (for integration or fuzz tests):contentReference[oaicite:33]{index=33}
-│   ├── CMakeLists.txt        # CMake script for building/running tests
-│   ├── test_*.cpp            # General test source files
-│   └── fuzz_test/            # (Optional) Fuzz testing subdirectory
-│       └── CMakeLists.txt    # CMake script for fuzz tests (if ENABLE_FUZZING is on)
-├── .clang-format             # ClangFormat configuration file (code style):contentReference[oaicite:34]{index=34}
-├── .clang-tidy               # Clang-Tidy configuration file (static analysis):contentReference[oaicite:35]{index=35}
-├── .gitignore                # Git ignore rules for the repository:contentReference[oaicite:36]{index=36}
-├── build_all.sh              # Build script (Unix/macOS) – builds all configs/tests:contentReference[oaicite:37]{index=37}
-├── build_all.ps1             # Build script (Windows PowerShell) – builds all configs/tests:contentReference[oaicite:38]{index=38}
-├── CMakeLists.txt            # **Main CMake build script** for the entire project:contentReference[oaicite:39]{index=39}
-├── CMakePresets.json         # CMake Presets definitions for various build configurations:contentReference[oaicite:40]{index=40}
-├── CMakeSettings.json        # Settings for Visual Studio CMake projects (preset integration)
-├── compile_commands.json -> build/compile_commands.json  # Symlink for IDEs (points to build directory):contentReference[oaicite:41]{index=41}
-├── vcpkg.json                # Vcpkg manifest file listing project dependencies:contentReference[oaicite:42]{index=42}
-├── Dockerfile                # Docker image recipe for the project environment:contentReference[oaicite:43]{index=43}
-├── docker-compose.yaml       # Docker Compose configuration (defines dev and app containers)
-├── LICENSE                   # License file (MIT License in this case)
-└── README.md                 # Project README (basic usage information)
+```sh
+cmake -DNAME=MyProject -DOUTPUT=../MyProject -P scripts/Init.cmake
+cd ../MyProject
+cmake --preset app-release
+cmake --build --preset app-release
+ctest --preset app-release
 ```
 
-**Explanation of Notable Components:**
+The same commands work in PowerShell. Generation requires only CMake 3.26+;
+builds also need Ninja and a compiler. Use the generated `setup-host.sh` or
+`setup-host.ps1` to provision missing build tools, then activate its environment.
+`OUTPUT` defaults to `./<NAME>` and must be absent or empty. Names start with a
+letter, followed by alphanumeric groups separated by single underscores or hyphens.
+Build-system names such as `install`, `TEST` and `All_Build` are reserved regardless
+of case.
 
-* **.github/workflows/**: Contains CI configurations. By default, it includes a GitHub Actions workflow (`build_cmake.yml`) that automates building and testing the project on pushes/PRs. (The template is also adaptable to GitLab CI with minimal changes, although a GitLab file may not be present by default.)
+The initializer renames the project/application, application test target,
+standalone library workspace, vcpkg package and container image defaults.
+`MyProject` becomes `my-project` for package/image names. The `boilerplate_*` API,
+presets, example libraries `library1`/`library2` and license remain intact.
+An explicit file manifest excludes Git history, generated docs, local build trees,
+SDK checkouts and personal configuration. No files are downloaded or installed.
+See [initializer maintenance and tests](scripts/README.md#project-initializer).
 
-* **build/**: This directory is where all build artifacts are generated. It’s not tracked by git (see `.gitignore`). CMakePresets are configured to create subfolders under `build/` (e.g., `build/debug`, `build/release`) for different build configurations, keeping the source tree clean. The file `compile_commands.json` in the root is a symlink to `build/compile_commands.json` for editor tooling (so editors like VSCode or CLion can find it easily).
+CMake 3.26+, Ninja for the supplied presets, GCC/Clang or MSVC for ordinary builds.
+The default application and two example libraries require no downloaded packages.
+C++23 is the default; `BOILERPLATE_CXX_STANDARD=17|20|23` selects the language level.
+Project defaults live in CMake/presets; per-target policies compose owned-target settings. Optional
+Google Benchmark, GoogleTest and libFuzzer integrations coexist with a small
+independent process harness and dependency-free correctness tests.
 
-* **cmake/**: Contains additional CMake modules and scripts that modularize the build setup. For example, platform-specific settings, compiler flags, linker options, code analysis configuration, and CPack packaging settings are typically defined here (split into files such as `PlatformSettings.cmake`, `CompilerSettings.cmake`, `LinkerSettings.cmake`, `CodeFormatAndAnalysis.cmake`, `CPackConfig.cmake`, etc.). The main `CMakeLists.txt` includes these modules to apply project-wide settings.
+## Start
 
-* **docs/**: Houses documentation build files. The provided `Doxyfile.in` and `generate_docs.py` (if present) are used to configure Doxygen. The `docs/CMakeLists.txt` sets up a **`docs` build target** that invokes Doxygen to generate HTML documentation from source comments. By default, documentation generation is enabled (controlled by a CMake option `BUILD_DOCS`, which can be toggled off if not needed).
+Run from the repository root:
 
-* **include/**: Meant for project-wide header files. You can put any global include files here that are used across the application or libraries (e.g. an overarching `project.hpp`). It’s common to add this path to include directories so that `#include` directives can find these headers easily. **Note:** Libraries can also have their own include folders under `lib/`, so `include/` is mainly for headers of the main application or shared interfaces.
-
-* **lib/**: Intended for one or more C++ library modules that your project might build. This is especially useful if your project is composed of multiple components or libraries. The boilerplate shows placeholder subdirectories `lib1_name` and `lib2_name` as examples. Each library subfolder is expected to contain:
-
-  * its own **CMakeLists.txt** (to define the library target and its properties),
-  * a **src/** directory with library source `.cpp` files,
-  * an **include/** directory for that library’s public headers,
-  * a **cmake/** directory for any library-specific CMake scripts (optional),
-  * a **test/** directory for unit tests specific to that library (with a CMakeLists to build those tests, usually producing a test executable).
-    The main build will add the `lib/` directory via `add_subdirectory`, so each library’s CMakeLists is included in the build. You should replace `lib1_name`/`lib2_name` with actual library names relevant to your project (or remove them if not needed). By default, the template does not include actual library code – these are scaffolding for you to fill in.
-
-* **shaders/**: A place to store graphics shader files (e.g. OpenGL/Vulkan HLSL/GLSL shaders). If your project isn’t a graphics application, this folder can be ignored or removed. If it is, you can keep your `.vert`, `.frag`, etc., files here. The build system may include a script to process or package these shaders (e.g., copy to build output). A stub “shader build script” feature is mentioned, meaning the boilerplate anticipates needing to handle shader compilation or copying, but you’ll need to implement specifics as required.
-
-* **src/**: The source code for your main program or executable. By default, this is where you put `main.cpp` or equivalent, along with any other source files that aren’t part of a separate library. The `src/CMakeLists.txt` will typically add an executable target (named after your project) and link it with any libraries from `lib/` as needed. If your project is a library (and not an app), you might not use `src/` for an executable, or you might repurpose `src/` to build a sample or test executable instead.
-
-* **tests/** (top-level): Contains test code that isn’t associated with a specific library. This can include integration tests or end-to-end tests, and also houses fuzz tests if enabled. The `tests/CMakeLists.txt` will compile test files (e.g., any `test_*.cpp` in that directory) into test executables and register them with CTest. The boilerplate is set up so that if `BUILD_ALL_TESTS` is ON (it is by default), all tests in `tests/` and in any `lib/*/test` directories are built and enabled. There is also support for fuzz testing: if you set `-DENABLE_FUZZING=ON`, the build adds the `tests/fuzz_test` directory which is meant for fuzz test targets (using libFuzzer or AFL++ as configured). By default, fuzz tests are off.
-
-* **Configuration Files (.clang-format, .clang-tidy, etc.)**: The root has configuration for clang-format (code style) and clang-tidy (lint checks). These ensure a consistent coding style and can be automatically applied or checked. The project’s CMake scripts (`CodeFormatAndAnalysis.cmake`) likely tie these into the build (for example, it might enable clang-tidy analysis on each compile, and you can run `clang-format` on your source as needed). You can customize these config files to suit your style guidelines.
-
-* **Build Scripts (build\_all.sh / .ps1)**: Provided for convenience, these scripts automate the full build process on Unix (shell script) or Windows (PowerShell). Typically, the script will configure and build multiple configurations (e.g., both Debug and Release) and might run tests as well. Using the scripts is optional but handy for continuous integration or quick local checks – you can open them to see the exact steps performed. They essentially wrap the CMake Preset commands (see below) to save typing.
-
-* **CMakePresets.json**: Defines named presets for CMake configure and build steps. This is a key part of how the boilerplate simplifies building. Presets are pre-defined settings for different scenarios (like “debug,” “release,” “vcpkg-release,” etc.) so you don’t have to remember a long list of options. For example, there are presets for a plain Debug build, a Release build, as well as variants that use vcpkg dependencies, and ones that enable sanitizers. We will detail these presets in the “Build Configurations” section. Using presets means you can configure and build the project with a single short command (as opposed to manually specifying the generator, build type, toolchain file, etc.).
-
-* **CMakeSettings.json**: This file is used by Visual Studio (on Windows) to integrate with CMakePresets. It allows Visual Studio’s CMake user interface to list and select the same presets defined in CMakePresets.json. In short, if you open this project in Visual Studio, you can easily choose “debug” or “release” preset from the configuration list, and Visual Studio will apply the corresponding settings.
-
-* **vcpkg.json**: The vcpkg manifest file that declares your project’s dependencies (third-party libraries) in vcpkg’s format. If you need a library (e.g., Boost, fmt, SDL2, etc.), you simply add it to the `"dependencies"` list in this JSON. When CMake configures the project (with vcpkg enabled), vcpkg will ensure those dependencies are installed locally (either automatically or with a quick `vcpkg install` step). This file can also pin specific versions of libraries if needed. The presence of `vcpkg.json` signals that the project is using vcpkg’s manifest mode for package management.
-
-* **Dockerfile and docker-compose.yaml**: These allow you to build and run the project in a Docker container. The Dockerfile defines a multi-stage build: one stage installs all needed compilers and tools (like a “builder” image), and another stage could be for running the final app. The provided `docker-compose.yaml` defines two services: an **“app”** service that builds the release version and can run the application (exposing port 8000 in this template), and a **“dev”** service that launches an interactive development environment (with the project folder mounted, in Debug mode with necessary tools). This is useful if you want to develop in a controlled environment or ensure consistency across different developer machines. If you have Docker installed, you can build and run the dev container with `docker-compose up dev` to drop into a shell that has all dependencies (compilers, vcpkg, etc.) set up.
-
-In essence, the structure is meant to be flexible: you can build a single executable, or multiple libraries and an executable, and even include graphics resources. It separates code (in `src/` and `lib/`) from build output (`build/`), from configs/scripts (`cmake/`, `.github/`, etc.), and from external package management (`vcpkg.json`). Following this structure helps keep your project organized as it grows.
-
-## Step-by-Step Setup Instructions (Users & Developers)
-
-This section will guide you through setting up the project for the first time, both for developers who want to use this boilerplate to start a new project and for users who might be building the project from source.
-
-**1. Using the Template vs. Cloning** – If you are starting a new project, you can use this repository as a GitHub template: on GitHub, click “Use this template” to create a new repository with the same structure. Alternatively, you can clone the repository directly:
-
-```bash
-git clone https://github.com/cpp20120/cmake_boilerplate.git MyNewProject
-cd MyNewProject
+```sh
+cmake --workflow --preset app-debug
+# Equivalent individual steps:
+cmake --preset app-release
+cmake --build --preset app-release --parallel 4
+ctest --preset app-release
 ```
 
-*If you cloned it, remember to rename the project (e.g., adjust the `project()` name in CMakeLists.txt) and replace placeholders (`lib1_name`, etc.) with your own names.*
+For a library/runtime project:
 
-**2. Install Prerequisites** – Ensure you have the necessary tools installed on your system:
-
-* **CMake 3.26 or higher** – the build system requires a fairly recent CMake version for Presets support and other modern features. You can download the latest from [[cmake.org](https://cmake.org/)](https://cmake.org) if your OS’s package manager is outdated.
-* **C++ Compiler** – A C++17/20 capable compiler. The template defaults to C++23 standard in CMake, but you can adjust that. On Linux, install GCC or Clang (and make sure to install the corresponding C++ standard library package). On macOS, install Xcode Command Line Tools or Xcode (for Clang). On Windows, install Visual Studio 2019/2022 or the Build Tools (for MSVC), *or* install a port of GCC/Clang if you plan to use those.
-* **Build Tools** – The template uses **Ninja** as the default CMake generator (for fast, multi-core builds). It’s recommended to install Ninja (e.g., `sudo apt install ninja-build` on Ubuntu, `brew install ninja` on macOS, or via Chocolatey on Windows). If you don’t have Ninja, CMake will fall back to another generator (e.g., Makefiles or MSVC), but Ninja is strongly suggested.
-* **vcpkg (optional)** – If you plan to use the integrated vcpkg dependency management, you should install [vcpkg](https://github.com/microsoft/vcpkg) on your system. Clone [vcpkg](https://github.com/microsoft/vcpkg) and run its bootstrap script to have the `vcpkg` binary. Set the environment variable `VCPKG_ROOT` to point to the vcpkg directory so that CMake can find it. *(If you don't do this, CMake will still configure, but it won’t auto-install dependencies. You can also specify the toolchain file manually if needed.)*
-* **Other Tools (optional)** – Depending on what you plan to use:
-
-  * If you will use **clang-format/clang-tidy**, you should have them installed (often via your package manager or as part of LLVM). The project will detect and use them for formatting or analysis.
-  * For documentation generation, install **Doxygen** and **Graphviz** (to get the `dot` tool for diagrams).
-  * For running tests, ensure that **lcov** and **gcov** are available if you want coverage reports (on Linux these come with gcc and the `lcov` package).
-  * If packaging on Windows, install **NSIS** (Nullsoft Installer) to enable CPack to create an installer. On Debian-based Linux, ensure **dpkg** is available (for .deb), and on RPM-based, install **rpm-build** (for .rpm). These are only needed if you intend to run packaging targets.
-
-*Tip:* On Ubuntu/Debian, the repository provides a script or at least a list of packages needed (for example, it mentions a “script for install all needed packages for Debian, Fedora, Arch & macOS”). Check the repository (or Dockerfile) for a list of packages to install. Common ones include build-essential, ninja-build, cmake, git, doxygen, graphviz, clang-format, clang-tidy, lcov, etc. On macOS, Homebrew can be used to install these tools.
-
-**3. CMake Configuration** – The project uses CMake Presets, which greatly simplify the configuration process. You do **not** need to create your own build directory and call `cmake` with a bunch of flags – presets handle that. There are two main ways to configure and build:
-
-* **Using the provided build script:** For a quick start, simply run the build script appropriate for your OS:
-
-  * On Linux/macOS: `./build_all.sh`
-  * On Windows (PowerShell): `.\build_all.ps1`
-    These scripts will configure and build the project in multiple configurations (both Debug and Release, using Ninja) and run tests. It’s an all-in-one convenience. You can open these scripts to see the exact commands, but essentially they do the preset commands described below.
-* **Manual using CMake Preset commands:** If you prefer manual control or to build a specific configuration:
-
-  1. **Configure** a build directory with CMake. You don’t even need to manually create the `build/` subdirectory as our commands will handle it. Use one of the predefined presets by name. For example, to configure a Debug build:
-
-     ```bash
-     cmake --preset debug
-     ```
-
-     This will create (or use) the directory `build/debug/`, invoke CMake with all the appropriate options (project name, compiler, build type, etc.) for a Debug build. Similarly, for a Release build:
-
-     ```bash
-     cmake --preset release
-     ```
-
-     (This uses `build/release/` as the build directory).
-     There are also presets for vcpkg integration (in case you want to ensure dependencies are resolved via vcpkg):
-
-     ```bash
-     cmake --preset vcpkg-debug
-     cmake --preset vcpkg-release
-     ```
-
-     These do the same as above but explicitly use the vcpkg toolchain and install any listed dependencies before configuring. In most cases, if `VCPKG_ROOT` is set, even the normal presets will pick up the vcpkg manifest, but these presets can force or customize that behavior.
-
-     *Note:* The first time you configure with vcpkg presets, vcpkg will download and build any dependencies listed in `vcpkg.json`. This can take some time (especially for large libraries or if you have many dependencies). This happens only once and subsequent builds reuse the installed packages (vcpkg caches them, and CI also caches them to speed up builds).
-
-  2. **Build** the project using CMake’s build presets. After a successful configure step, you can compile the code by invoking:
-
-     ```bash
-     cmake --build --preset build-debug
-     ```
-
-     This will compile the Debug configuration using the generator specified (Ninja, by default). Likewise, use `--preset build-release` for Release, or `build-vcpkg-debug`, `build-vcpkg-release` accordingly. The build presets know which directory and configuration to target, so this command is equivalent to doing `cmake --build build/debug --config Debug` manually.
-
-     CMake presets also define dependencies among presets, so for example, running the build preset might automatically ensure the corresponding configure preset was invoked. But it’s good practice to run the `cmake --preset <name>` at least once to configure before building.
-
-  3. **Run the compiled program (if applicable):** If your project produces an executable (e.g., `MyNewProject`), you can find it in `build/<config>/bin/`. For example, after a debug build, the binary will be in `build/debug/bin/`. You can run it from the build directory:
-
-     ```bash
-     ./build/debug/bin/MyNewProject
-     ```
-
-     (Replace `MyNewProject` with the actual output name; by default it might be named `TEST_PROJECT` as a placeholder from the template, so be sure to change the project name in CMakeLists). For Release, it will be in `build/release/bin/`.
-
-**4. Running Tests** – The boilerplate sets up unit tests using Google Test. Tests are usually placed in `tests/` or in each library’s `test/` subfolder and are automatically discovered by CMake. After building, you have a few ways to run tests:
-
-* **Directly via CTest Presets:** The project defines CTest presets for convenience. You can run *all tests* with:
-
-  ```bash
-  ctest --preset test-all
-  ```
-
-  This will run the test executables (in release mode by default) and show results.
-  If you built a sanitizer-enabled version (see Build Configurations below), you might use a different preset. For example, after building with address sanitizer, you can run:
-
-  ```bash
-  ctest --preset test-sanitize-address
-  ```
-
-  which is configured to run tests on the AddressSanitizer-instrumented build. There may be presets for thread and undefined behavior sanitizers as well (e.g., `test-sanitize-thread`).
-  You can also run a specific subset of tests. If tests are labeled or grouped by target, a preset like `test-library1` might run only the tests for “library1”.
-* **Via CTest manually:** Navigate to the build directory and run `ctest` with options. For example, `ctest -C Debug` (if using a multi-config generator like Visual Studio) or just `ctest` in a single-config directory. The presets mostly just ensure the correct build config is used and perhaps filter by labels.
-* **Running test executables directly:** You can also execute the test binary itself (e.g., `build/debug/bin/lib1_name_tests`). Google Test will run all tests and report results. However, using CTest (as configured above) is better because it can aggregate all tests and integrate with CI.
-
-The boilerplate’s CI is set up to run tests automatically after build, so keeping tests passing is important. Google Test provides output that CTest can capture. If a test fails, CTest will return a non-zero exit code, which the CI will catch as a failure.
-
-**5. Generating Documentation** – If you enabled documentation (on by default via `BUILD_DOCS=ON`), a `docs` target is available in the Makefile/VS solution. You can build it with:
-
-```bash
-cmake --build <build_dir> --target docs
+```sh
+cmake --preset lib-release
+cmake --build --preset lib-release --parallel 4
+ctest --preset lib-release
+cmake --build --preset lib-release --target boilerplate_check_cmake
 ```
 
-or simply:
+`lib-*` presets also work from `lib/` as a standalone source tree. Root and `lib/`
+have separate `out/build` directories; stay in the same directory for all steps.
+`cmake --list-presets=all` lists configurations. Configure/build/test presets have
+the same names for all `app-*` and `lib-*` profiles. Old application preset names
+are retained. Use fresh build trees when migrating from the older global flags.
 
-```bash
-cmake --build . --target docs
+## Mental Model
+
+
+```
+Project
+├─ Capabilities        -> project workflows/lifecycle
+└─ Targets
+   ├─ Library
+   ├─ Runtime
+   ├─ Application
+   │  └─ Host(s)
+   └─ Plugin(s)
+
+Target
+└─ Policies            -> compile/link/build semantics
 ```
 
-if you are already in a configured build directory. This will run Doxygen using the `Doxyfile.in` configuration and produce documentation (usually in HTML format under `build/<config>/docs` or similar path configured in the CMake/Docs setup). Open the `index.html` in the docs output to view the generated docs. Ensure Doxygen and Graphviz are installed; otherwise, the docs target might fail or produce partial results.
-
-**6. Installing or Packaging (Optional)** – The project is configured to support generating installers or packages using CPack. This is a more advanced topic, but in brief:
-
-* To install the compiled artifacts to your system (or a staging directory), you can run `cmake --build --target install`. By default, this will place files into a `install` prefix (which you can set via `CMAKE_INSTALL_PREFIX`). The template’s CMakeLists marks the main executable and libraries for installation to `bin/` and `lib/` respectively, and headers to `include/`, for example.
-* To create a packaged installer, you can run `cpack -C Release` in the build directory (after building Release). With the provided CPack config, on Windows this will produce an NSIS installer `.exe`, on Linux a .deb or .rpm (or both), depending on what generators are enabled in `CPackConfig.cmake`. Make sure you have the appropriate tools (NSIS, dpkg, rpm, etc.) installed for the type of package you want. The CI pipeline is configured to produce these as artifacts for convenience.
-
-By following these steps, you should be able to set up and use the project on your local machine. Next, we’ll discuss the various build configurations available and how to use them effectively.
-
-## All Supported Build Configurations
-
-The CMake boilerplate provides **multiple build configurations** through its preset system. These correspond to common build types and special instrumentation modes. The idea is to easily switch between Debug/Release and other variants without manually typing different flags. Here are the key configurations supported out-of-the-box:
-
-* **Debug:** A standard Debug build with full debugging information, no optimizations, and lots of runtime and compile-time checks enabled. Use this for development and troubleshooting. In this boilerplate, the Debug configuration also enables a broad set of compiler warnings and runtime checks (e.g., on GCC/Clang it might add `-Wall -Wextra -Wpedantic` and on MSVC various warnings, as well as enabling the sanitizers if the option is on). The preset name is **`debug`** (for configure) and **`build-debug`** (for building). Example usage:
-
-  ```bash
-  cmake --preset debug
-  cmake --build --preset build-debug
-  ```
-
-  This will generate a `build/debug` directory and compile the project with Debug settings.
-
-* **Release:** A standard Release build with optimizations enabled and debug info omitted (or limited). Use this for performance testing or when you want the optimized output. The preset name is **`release`** (and **`build-release`** for building). Example:
-
-  ```bash
-  cmake --preset release
-  cmake --build --preset build-release
-  ```
-
-  This generates a `build/release` directory and builds with optimization flags (e.g., `-O3` on GCC/Clang, or equivalent on MSVC). Note: By default, this corresponds to CMake’s `RelWithDebInfo` or `Release` configuration? In single-config generators like Ninja, it sets `CMAKE_BUILD_TYPE=Release`. If you need a `RelWithDebInfo` (Release with Debug Info) specifically, you can either adjust the preset or add a new one. The template primarily uses plain “Release” (optimized) and “Debug”. However, it’s easy to extend to other standard types like RelWithDebInfo or MinSizeRel as needed.
-
-* **Vcpkg Debug/Release:** These are variants of the above two that explicitly use the vcpkg dependency toolchain. The presets **`vcpkg-debug`** and **`vcpkg-release`** run CMake with the vcpkg toolchain file and are intended to ensure all dependencies from `vcpkg.json` are installed for that configuration. In practice, if you have `VCPKG_ROOT` set, the normal presets might already do this automatically. But the separate presets could, for example, use a custom triplet or settings. Use them similarly:
-
-  ```bash
-  cmake --preset vcpkg-debug
-  cmake --build --preset build-vcpkg-debug
-  ```
-
-  These will create `build/vcpkg-debug` directory, etc. If you prefer to manage dependencies through vcpkg manifest mode (which is the default assumption), you can use either the normal or vcpkg-\* presets – they should result in the same libraries being available. The key is that with vcpkg integration, any required packages (like GTest for the tests) will be provided by vcpkg on Windows/Linux.
-
-* **Sanitizer-enabled Builds:** The boilerplate includes **AddressSanitizer**, **ThreadSanitizer**, and **Undefined Behavior Sanitizer** configurations (primarily for Clang/GCC). These are debug builds with sanitizers enabled to catch memory errors, data races, etc. The presets are:
-
-  * **`debug-sanitize-address`** (with matching build preset **`build-debug-sanitize-address`**): Debug build + AddressSanitizer.
-  * **`debug-sanitize-thread`** (with **`build-debug-sanitize-thread`**): Debug build + ThreadSanitizer.
-  * **`debug-sanitize-undefined`** (with **`build-debug-sanitize-undefined`**): Debug build + UBSan (Undefined Behavior).
-
-  To use these, you must have a compiler that supports the sanitizer (GCC or Clang). For example:
-
-  ```bash
-  cmake --preset debug-sanitize-address
-  cmake --build --preset build-debug-sanitize-address
-  ```
-
-  would build an AddressSanitizer-instrumented executable. These builds help you detect issues like use-after-free, memory leaks (ASan), data races (TSan), or undefined C++ behavior (UBSan) at runtime. They are generally slower and use more memory, so they’re for debugging, not for production. On MSVC, these sanitizers are not fully available (MSVC has limited AddressSanitizer support in recent versions). The preset logic might automatically turn off sanitizers for MSVC or you might simply not use these presets on Windows. The option `ENABLE_SANITIZERS` in CMake can globally toggle sanitizer use, but using the presets is easier. Ensure that you only enable one sanitizer at a time (the presets are set up separately for that reason). The README notes that some sanitizer or debug checks may conflict with each other if all on at once, so pick what you need in a given run.
-
-* **Other Configurations:** The template sets up some additional build options:
-
-  * **Static Analysis configuration:** While not a separate “preset”, the CMake scripts include static analysis tools (clang-tidy, Include-What-You-Use). They might be enabled by turning on certain CMake cache variables or simply by presence of the tools. For instance, the project might add `clang-tidy` automatically to the compile commands if it’s found. You can configure the `.clang-tidy` file to adjust which checks run. Similarly, Include-What-You-Use (IWYU) integration is mentioned; if IWYU is installed and you enable it (perhaps via a CMake option in `CodeFormatAndAnalysis.cmake`), you could generate include usage reports. These don’t have dedicated presets, but you should be aware they exist as part of the Debug build process or as custom CMake targets.
-  * **Fuzzing configuration:** If you turn on `-DENABLE_FUZZING=ON` when configuring CMake, the build will include targets for fuzz tests (using libFuzzer or AFL++ as configured). This isn’t a preset but a manual option. With fuzzing enabled, you’d build (likely with Clang) and then run the fuzz test executables separately (they may run indefinitely or until a condition, often you’d configure a run time via `FUZZ_RUNTIME` seconds). This is an advanced use case, but good to know the boilerplate can handle it.
-  * **Cross-compilation configurations:** Not explicitly enumerated in presets, but you can add presets for cross-compiling (e.g., targeting ARM, or embedded systems) by providing a toolchain file. The structure and CPack setup would support cross builds as long as CMake is given a proper toolchain.
-
-In summary, the boilerplate supports **Debug** and **Release** as primary configurations, with special-case presets for using vcpkg and for enabling sanitizers in debug mode. You can extend `CMakePresets.json` to add more build types if needed (for example, a `RelWithDebInfo` preset or a Coverage build that adds coverage compilation flags). The provided ones cover most needs:
-
-* Use **Debug** for development (with optional sanitizers).
-* Use **Release** for production builds.
-* Use **vcpkg-debug/release** if you want explicit control over dependency resolution.
-* Use **sanitizer builds** to troubleshoot memory/thread issues.
-* Use **test presets** to easily run tests for those builds.
-
-All presets are configured to work consistently on all platforms (they abstract away generator differences). This means whether you're on Windows, Linux, or macOS, you invoke the same preset name and CMake figures out the details, which is a big advantage of this approach.
-
-## Cross-Platform Build Instructions
-
-One of the key benefits of this boilerplate is that it is designed to be **cross-platform**, working on Linux, Windows, and macOS (and possibly others) with minimal adjustments. Below are notes and instructions specific to each platform:
-
-### Linux
-
-On Linux, you’ll typically be using GCC or Clang. Ensure you have installed development tools (compiler, CMake, etc.) as noted in the setup. The recommended generator is Ninja, so install `ninja-build`. Also, install any desired tools like doxygen, lcov, etc., via your package manager.
-
-Building on Linux is straightforward via the command-line using the CMake presets:
-
-```bash
-cmake --preset debug    # or "release", etc.
-cmake --build --preset build-debug
-ctest --preset test-all
-```
-
-This will compile and run tests on your Linux machine. If you have all prerequisites installed, these should execute without errors. The boilerplate’s CMake scripts contain sections for Linux in `PlatformSettings.cmake` which tune compiler options (for example, using `-fsanitize=...` flags if sanitizers enabled, using gold or mold linker if available for faster linking, etc.). These are applied automatically when you choose the presets.
-
-**Distribution Packages:** If you want to create a `.deb` or `.rpm` of your project (for Debian/Ubuntu or Fedora/RedHat based systems respectively), the boilerplate has CPack configured for those. You would do:
-
-```bash
-cmake --preset release
-cmake --build --preset build-release
-cpack -C Release
-```
-
-This should generate a package in the build directory if the tools are available. The CI is configured to do this on Linux CI runners, demonstrating cross-platform packaging.
-
-**Common Linux issues:** If you run into compilation errors, ensure your compiler is new enough to support C++23 (or lower the C++ standard in CMakeLists if needed). If you see linker errors about `mold` or `lld`, it might be because the scripts prefer those linkers. You can either install **mold** (a high-speed linker) or **lld** (LLVM’s linker) to take advantage of faster linking, or modify `LinkerSettings.cmake` to not require them. By default, it likely tries to use them if found, otherwise falls back to the default `ld`, so it shouldn’t error, just warn.
-
-### Windows
-
-On Windows, you have a few options to build the project:
-
-* **Visual Studio IDE:** Since this project includes CMakePresets and a CMakeSettings.json, you can open the folder in Visual Studio 2019 or 2022 (File > Open > Folder). Visual Studio will detect the presets and list them as configurations (e.g., "debug", "release", etc.). You can then select a preset (e.g., Debug) and use Visual Studio’s CMake menu to configure and build. The template is set up to be friendly with MSVC – it has specific options for Windows in the CMake scripts (e.g., to adjust warning levels, enable MSVC specific security checks in debug). There’s also mention of “specific options for Windows” in the ready CMakeLists, which likely refers to things like `/MP` (multi-processor build), `/Zo` (enhanced debugging), etc., being set.
-
-* **Visual Studio Developer Command Prompt / MSBuild:** You can also generate a Visual Studio project/solution if you prefer. For example, run:
-
-  ```bash
-  cmake -G "Visual Studio 17 2022" -A x64 --preset debug
-  ```
-
-  Actually, with presets, you wouldn’t specify `-G` manually; instead, you might have a preset configured for Visual Studio if needed. If not, you can still use the Ninja approach on Windows.
-
-* **Ninja with MSVC or Clang on Windows:** If you have Visual Studio or the Build Tools installed, you also have the option to use Ninja on Windows (which can be faster than MSBuild). CMake Presets may be configured to use Ninja by default. In that case, running `cmake --preset debug` on Windows will likely choose Ninja + MSVC as the compiler (unless overridden). This is fine and will produce the build in `build/debug`. You can then build with `cmake --build --preset build-debug`. If you want to use Clang on Windows, you might need to tweak the preset or environment (the boilerplate could have presets for that too, or you can set the `CC`/`CXX` env variables to point to clang-cl or clang).
-
-* **PowerShell script:** Use `build_all.ps1` for an automated build. Open PowerShell, navigate to the project directory, and run:
-
-  ```powershell
-  .\build_all.ps1
-  ```
-
-  This script will likely call cmake with the presets and possibly run tests similarly to the bash script. It’s tailored for Windows, possibly handling any environment prep (like ensuring vcpkg integrates properly or selecting WinMD for NSIS etc.).
-
-**Dependency management on Windows:** Using vcpkg on Windows is very convenient. Make sure `VCPKG_ROOT` is set (for example: `set VCPKG_ROOT=C:\path\to\vcpkg`) *before* running CMake, so that the toolchain file is picked up. The presets `vcpkg-debug` and `vcpkg-release` explicitly do this, but if the env var is there, even `debug` preset should find it. The manifest will instruct vcpkg to install libraries (like GTest) for the appropriate triplet (e.g., `x64-windows` by default). The first CMake configure on Windows might trigger a vcpkg install process that downloads ports – allow it to complete. If you prefer not to use vcpkg, you can manually install dependencies or use another package manager, but you should then disable the vcpkg toolchain (remove or unset `VCPKG_ROOT` and edit CMakeLists accordingly).
-
-**Special considerations on Windows:**
-
-* *Compiler Warnings:* The template enables a lot of warnings and static analysis even on MSVC. You might see warnings about unsafe functions or other issues; these are intended to help you improve code quality.
-* *Sanitizers:* As noted, AddressSanitizer is available in Visual Studio (for x64) in latest versions, but Thread and UB sanitizers are not. If you use the sanitizer presets on MSVC, they might be ignored or produce an error. It’s recommended to use sanitizers on Windows only with the Clang toolset (or just use Linux for that aspect).
-* *Line Endings:* `.gitattributes` or similar might enforce LF endings. If you create new files on Windows, ensure consistent line endings if collaborating cross-platform.
-* *Long Paths:* If you hit path length issues (e.g., when using deep vcpkg paths), enable long path support in Windows (a setting in modern Windows 10+), or use a shorter root path. This rarely is an issue now, but occasionally a deeply nested dependency might approach the 260 char path limit.
-
-### macOS
-
-On macOS, the flow is similar to Linux. Apple’s Clang is the typical compiler. Make sure to install the Command Line Tools (`xcode-select --install`) or Xcode. Also, use Homebrew to install any missing tools: e.g., `brew install cmake ninja doxygen graphviz`.
-
-The presets will work on macOS and will likely default to Ninja + Clang. Example:
-
-```bash
-cmake --preset debug
-cmake --build --preset build-debug
-```
-
-This will produce a `build/debug` as on other platforms. Running tests and docs is the same as well.
-
-**Frameworks and macOS bundles:** The boilerplate does not specifically create macOS application bundles (.app) or frameworks. It generates standard CLI binaries. If your project is a library or command-line tool, that’s fine. If you wanted to create a macOS app bundle, you might need to adjust the CPack or add a bundle target. Out of the box, packaging on macOS might not be configured (no dmg or pkg generator specified by default). You can still use `cpack` to create a TGZ or ZIP of the install if needed.
-
-**Homebrew and vcpkg:** You have a choice on macOS to use either Homebrew for dependencies or vcpkg (which also supports macOS). Since vcpkg is integrated here, it’s easiest to use that for consistency across platforms. Just ensure `VCPKG_ROOT` is set and let CMake run it. If you prefer Homebrew, you’d have to manually find and link libraries, which deviates from the boilerplate’s built-in method.
-
-**Codesigning:** Not addressed by the boilerplate – if you need to codesign or notarize macOS binaries, that would be an additional step outside the scope of the build system. But the produced binaries can be codesigned as usual.
-
-### General Cross-Platform Tips
-
-* The code and build scripts are intended to be platform-agnostic. Conditions in CMake (using `CMAKE_SYSTEM_NAME` checks) handle differences. For example, the boilerplate sets appropriate compiler flags depending on MSVC vs GCC/Clang, and picks the suitable linker options for each platform.
-* File paths and separators are handled by CMake, so you shouldn’t need to worry about “\” vs “/”.
-* The CI (GitHub Actions) likely runs the build and tests on Ubuntu and Windows, ensuring that a fresh checkout builds fine on those OS. If something works on one OS but not another, it might be a bug in a platform-specific setting – you can check `.github/workflows/build_cmake.yml` to see the matrix of OS it uses (commonly Ubuntu-latest, Windows-latest, maybe macOS-latest).
-* If you encounter issues specific to one OS, use the verbose build output (`cmake --build -v`) to troubleshoot. The boilerplate is fairly exhaustive in enabling features, which sometimes means exposing platform quirks (e.g., an aggressive warning on one compiler).
-
-In short, you can use the *same commands on every OS* thanks to CMake Presets. For an end-user who just wants to build your project, the instructions might simply be: *“Install CMake & compiler, then do `cmake --preset release && cmake --build --preset build-release`.”* The boilerplate takes care of the rest, regardless of environment.
-
-## Using the Boilerplate with Different C++ Project Types
-
-This boilerplate is flexible enough to handle various types of C++ projects: executables, libraries (shared or static), and header-only libraries. Here are guidelines on using or adapting it for each scenario:
-
-### 1. Executable Applications
-
-If your project is primarily an application (program) that produces a binary executable:
-
-* You will put your code in the `src/` directory. The template’s `src/CMakeLists.txt` is set up to create an executable target (named after the project) and link it with any libraries in `lib/`. Check that file and modify it as needed (e.g., add source files or set properties like C++ standards or compiler-specific options if needed).
-* If you don’t have any separate libraries, you can ignore the `lib/` folder entirely. The main `CMakeLists.txt` will still add `src/` as a subdirectory, which is sufficient.
-* You might still use `include/` for common headers. Make sure to include those directories in your target include paths (the template likely already does that globally or in `src/CMakeLists.txt`).
-* **Example:** Suppose you’re writing a CLI tool. You’d implement `src/main.cpp` and maybe other `.cpp` in src. The boilerplate will create an executable. You can write unit tests for the application logic in `tests/` using GTest. The structure works out of the box for this case.
-* **Installation/Packaging:** The CPack config by default will treat the application as the main deliverable. On Windows, it will package the exe and any required DLLs; on Linux, it will package the binary into /usr/bin, etc., because the install rules in the main CMakeLists target the project’s runtime to `bin/`.
-
-### 2. Libraries (Static or Shared)
-
-If your project is a library (or multiple libraries) that other projects will use:
-
-* Use the `lib/` directory structure. You can create one or multiple library modules. For a single library project, you might choose to use one subfolder (e.g., `lib/mylib`) and put all code there.
-
-* In `lib/mylib/CMakeLists.txt`, define your library target. For example:
-
-  ```cmake
-  add_library(mylib STATIC 
-      src/MyLibClass.cpp 
-      src/Utils.cpp)
-  target_include_directories(mylib PUBLIC 
-      $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-      $<INSTALL_INTERFACE:include>)
-  target_compile_features(mylib PUBLIC cxx_std_20)
-  # (and any library linking or compile options needed)
-  ```
-
-  You can choose `STATIC` or `SHARED` for the library type. The template might default to static libraries for internal libs – static is a safe default, but you can switch to shared if needed.
-
-* Make sure the root `CMakeLists.txt` is including your lib. The template adds the entire `lib/` directory via `add_subdirectory(lib)`. If you created a new subfolder under `lib/`, you likely also need to add `add_subdirectory(mylib)` inside `lib/CMakeLists.txt` **or** modify root CMakeLists to individually add each library directory. Since the template did not include a default `lib/CMakeLists.txt` (we saw none in the file list, meaning `add_subdirectory(lib)` might be trying to add all subdirs automatically), you have two approaches:
-
-  * Create `lib/CMakeLists.txt` yourself. Inside it, use `file(GLOB ...)` or explicit `add_subdirectory` calls for each lib. For example:
-
-    ```cmake
-    add_subdirectory(lib1_name)
-    add_subdirectory(lib2_name)
-    ```
-
-    If you do this, the root `add_subdirectory(lib)` will process this new CMakeLists and include all libs.
-  * Alternatively, replace the root’s `add_subdirectory(lib)` with individual lines for each lib once you know their names.
-
-  The approach depends on how you prefer to organize and whether you anticipate adding many libs dynamically.
-
-* **Library with no executable:** If your project is purely a library, you can remove or ignore the `src/` folder (and remove `add_subdirectory(src)` from root CMakeLists). The boilerplate can still be used – you’d just be building libs and tests. You might also adjust CPack config so that it packages a library (perhaps as a DLL/.so and dev headers).
-
-* **Multiple libraries:** The structure supports multiple libraries (as shown by placeholders for lib1 and lib2). Each can have its own tests. One lib can depend on another – you’d use `target_link_libraries(lib2 PUBLIC lib1)` in CMake if lib2 uses lib1’s functionality, for example. The boilerplate doesn’t hardcode any inter-lib links, so you manage that in your CMake files as needed.
-
-* The boilerplate also mentions “library versioning” – likely it sets up SOVERSION or version macros. Check if there’s a `VERSION` specified in `project()` (we saw `VERSION 1.0.0` in the project command) and possibly the CMake scripts might generate a header with version info or set properties on shared libs. This is useful if you build a shared library and want to assign it a version for packaging.
-
-* **Testing libraries:** For each library, you can create tests in `lib/yourlib/test/`. The example shows test files named like `lib_test_something.cpp`. You would typically add an executable for tests, e.g.:
-
-  ```cmake
-  add_executable(yourlib_tests test/lib_test_something.cpp)
-  target_link_libraries(yourlib_tests PRIVATE yourlib GTest::gtest_main)
-  add_test(NAME YourLibTest COMMAND yourlib_tests)
-  ```
-
-  You might do this in the `lib/yourlib/test/CMakeLists.txt`. The top-level CTest will pick up these tests if `enable_testing()` is called (which it is, in root). The preset `test-library1` suggests perhaps labeling tests; you could label tests by library using CTest’s `LABELS` property and then create presets to run tests by label.
-
-* **Installation for libraries:** If your library is meant to be installed, you may want to adjust the install directives. The template installs the main project target by default. You should add install rules for your library and headers:
-
-  ```cmake
-  install(TARGETS mylib 
-          EXPORT mylibTargets
-          ARCHIVE DESTINATION lib
-          LIBRARY DESTINATION lib
-          RUNTIME DESTINATION bin)
-  install(DIRECTORY include/ DESTINATION include)  # install public headers
-  ```
-
-  Also, consider generating a CMake package config for consumers (`cmake/package_nameConfig.cmake` files). The boilerplate doesn’t explicitly mention it, but since it’s a full setup, it might include basic generation of config files in CPackConfig or a separate script.
-
-### 3. Header-Only Libraries
-
-If your project (or one of the libraries in it) is header-only (meaning it doesn’t produce a .lib/.a, but only provides headers and perhaps inline functions/templates):
-
-* You would still create it under `lib/` (or use the root include). Let’s say `lib/headerlib/include/` contains all your headers, and there are no .cpp sources.
-* In `lib/headerlib/CMakeLists.txt`, you would use an **INTERFACE library**:
-
-  ```cmake
-  add_library(headerlib INTERFACE)
-  target_include_directories(headerlib INTERFACE 
-      $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-      $<INSTALL_INTERFACE:include>)
-  ```
-
-  An INTERFACE target means it has no compiled output, but can carry usage requirements (include paths, compile definitions, etc.). Consumers link to it for include paths.
-* You won’t have a `src/` subdirectory for that lib (since no compiled code). You can omit any add\_subdirectory for src.
-* Tests for a header-only library can still be written (you’d just link the test against the header library target, which propagates include paths).
-* In `vcpkg.json`, if this header-only library depends on other libraries, you list them. If it has no external deps, fine.
-* Installation: for a header-only lib, you’d install the headers and perhaps a CMake config file. The INTERFACE target can still be exported in an install script.
-
-### 4. Mixed Projects (Executable + Libraries)
-
-The boilerplate is ideal for projects that have an executable (or multiple) plus internal libraries:
-
-* You can structure core functionality as libraries in `lib/`, and then have one (or more) executables in `src/` that tie everything together. This promotes modularity and reusability.
-* For example, if building a game engine (as libraries) and a game (as the executable), the engine components would be in `lib/engine`, etc., and the game in `src/`. The game’s CMakeLists would `target_link_libraries(game PRIVATE engine graphics audio ...)` linking the libs.
-* The testing can be both at library level and at application level (integration tests).
-* The CI and build scripts don’t need to change – they will build all targets defined.
-
-### 5. Changing Project Name/Structure
-
-When you start using the template, **remember to change the project name** in the top-level `CMakeLists.txt`:
+## What to copy
+
+There are now two deliberate reusable layers:
+
+- **`lib/cmake/`** — standalone library/tool core. It has no application, host,
+  plugin-hosting or application-deployment dependency and can be extracted with
+  `lib/` as an independent project. See the [library/core API](lib/README.md).
+- **`cmake/` + `lib/cmake/`** — full component/execution framework. The root
+  layer adds `Runtime`, `Application`, `Host`, `Plugin` and deployment semantics
+  on top of the same core. Keep the checked-in relative layout, or set
+  `BOILERPLATE_CORE_MODULE_DIR` before including the full facade.
+
+Library-only project:
 
 ```cmake
-project(MyProject LANGUAGES CXX VERSION 1.0.0 DESCRIPTION "My project description")
+cmake_minimum_required(VERSION 3.26)
+include(cmake/Bootstrap.cmake)
+boilerplate_bootstrap()
+project(MyLibrary VERSION 1.0.0 LANGUAGES CXX)
+include(cmake/Boilerplate.cmake)
+boilerplate_project(CAPABILITIES developer)
+boilerplate_add_library(core SOURCES src/core.cpp INCLUDE_DIR include)
+boilerplate_finalize_project()
 ```
 
-The template might still have a placeholder name like "TEST\_PROJECT". Change that to your actual project name. This name is used for the output binary, and in CPack for naming installers, etc.
-
-If you decide not to use a part of the structure (for example, you have no shaders or no docs), you can remove that folder and the related CMake references (e.g., if no docs, set `BUILD_DOCS` to OFF or remove the docs subdirectory line to avoid requiring Doxygen).
-
-**Adapting to a different project type is usually just a matter of adding or removing subdirectories and adjusting the CMake logic accordingly.** The boilerplate’s modular design helps here: you can remove what you don’t need (and their references in `CMakeLists.txt`), and similarly add new components by following the established patterns.
-
-## Extending the Boilerplate – Adding New Modules or Dependencies
-
-One of the goals of this boilerplate is to make it easy to grow your project. Here’s how to extend it:
-
-### Adding a New Library Module
-
-If you want to add another library (say, `lib3_name` as a new module):
-
-1. **Create the folder structure:** Under `lib/`, create a new directory for your module, e.g., `lib/gameplay/` (if you were adding a gameplay module library). Inside it, create subdirs for `include/`, `src/`, and `test/` (as needed). You can copy the structure from an existing lib (like `lib1_name`) as an example. Ensure the names of the files and the references match your new module.
-2. **CMakeLists for the lib:** Create `lib/gameplay/CMakeLists.txt`. Define your library target in it:
-
-   ```cmake
-   add_library(gameplay STATIC)
-   target_sources(gameplay PRIVATE 
-       src/SomeClass.cpp 
-       src/AnotherClass.cpp)
-   target_include_directories(gameplay PUBLIC 
-       $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-       $<INSTALL_INTERFACE:include>)
-   # (Add dependencies if this lib uses others: e.g., target_link_libraries(gameplay PUBLIC engine) if engine lib needed)
-   ```
-
-   Optionally include a `lib/gameplay/cmake/` folder for module-specific cmake code if you have complex needs.
-3. **Add to build:** If using a `lib/CMakeLists.txt` aggregator, add `add_subdirectory(gameplay)` there. If not, add in root:
-
-   ```cmake
-   add_subdirectory(lib/gameplay)
-   ```
-
-   after the other lib subdirectories. This ensures CMake processes your new module.
-4. **Add tests (optional):** If you want unit tests for this library, create `lib/gameplay/test/` and put tests there (e.g., `lib_test_gameplay.cpp`). In `lib/gameplay/test/CMakeLists.txt`, create a test executable:
-
-   ```cmake
-   add_executable(gameplay_tests lib_test_gameplay.cpp)
-   target_link_libraries(gameplay_tests PRIVATE gameplay GTest::gtest_main)
-   add_test(NAME GameplayTests COMMAND gameplay_tests)
-   ```
-
-   The top-level `tests/CMakeLists.txt` might also be set up to include all lib tests or label them. Make sure `enable_testing()` is on (it is globally).
-5. **Re-run CMake** to pick up the new module. If everything is set correctly, the next build will compile your new library and its tests.
-
-The boilerplate is designed such that adding a new module doesn’t require touching a lot of central files – just adding the subdirectory references. All the global settings (like warnings, sanitizer flags) apply to any target automatically via the included cmake scripts. So your new library will automatically have the same warnings enabled, use the same C++ standard, etc., as the rest.
-
-### Adding a New Executable or Tool
-
-If your project grows to include multiple executables (for example, maybe a CLI tool and a GUI tool in the same repo):
-
-* You can create additional directories under `src/` or parallel to it. For instance, you might make `apps/` directory containing `app1` and `app2` subdirs. You would then add `add_subdirectory(apps/app1)` etc., in the root CMakeLists.
-* Each subdir would have a CMakeLists adding an executable. Make sure to set the target name uniquely.
-* They can share libraries from `lib/`. Just link them accordingly.
-* If the executables are very different (one is optional), you can control their inclusion with CMake options. e.g., `option(BUILD_TOOL_X "Build the X tool" ON)` around the add\_subdirectory for that tool.
-
-### Integrating a New Third-Party Dependency
-
-Often, extending a project means using a new external library. With vcpkg manifest, this is quite simple:
-
-1. **Check vcpkg library availability:** Find the vcpkg port name for the library you want (check vcpkg’s documentation or `vcpkg search`). For example, say you want to add **Boost**. The port name is "boost-\*", but with manifest you can specify features or all of boost.
-
-2. **Edit `vcpkg.json`:** Add the dependency to the `"dependencies"` array. For instance:
-
-   ```json
-   "dependencies": [
-       "fmt",
-       "sdl2",
-       "boost-filesystem"
-   ]
-   ```
-
-   (Adding as a JSON element, make sure syntax is correct).
-
-3. **Configure/Build again:** When you run the CMake configure (`cmake --preset vcpkg-release` or any preset with vcpkg), it will detect the changed manifest and vcpkg will install the new library (and its dependencies) if not already present. You should see in the logs something like: `Installing package fmt:x64-windows...` the first time.
-
-4. **Use the library in CMake:** Once vcpkg installs it, how you use it in CMake depends on the library. Many vcpkg ports provide CMake config files. You typically can do:
-
-   ```cmake
-   find_package(fmt CONFIG REQUIRED)
-   target_link_libraries(myapp PRIVATE fmt::fmt)
-   ```
-
-   For header-only or simple libs, vcpkg might also allow usage without find\_package by linking to an unofficial target (but the clean way is via find\_package if available). In our boilerplate, because we set the vcpkg toolchain, CMake’s `find_package` will automatically find packages in the vcpkg install. For example, since GoogleTest was likely added, the project probably uses `find_package(GTest CONFIG REQUIRED)` and then links `GTest::gtest_main` in tests, which works thanks to vcpkg providing the config.
-
-   The same pattern follows for any new lib. If unsure, consult the vcpkg port documentation for the lib to see usage details.
-
-5. **CMake Targets and include paths:** The vcpkg toolchain will add include paths and link libraries as needed. If a library doesn’t have a CMake config, you might have to manually add include directories or link to `VCPKG::` targets. But most popular ones do have configs.
-
-6. **Alternative: add as submodule or other PM:** If a dependency isn’t in vcpkg, you could integrate it differently:
-
-   * Add the source into your `lib/` and treat it like one of your modules (if license allows and it’s small).
-   * Or use another package manager like Conan (though that’s outside the default scope of this template – you’d have to incorporate Conan yourself).
-   * Or write a custom `Find<Lib>.cmake` in `cmake/` to locate it on the system.
-
-   The boilerplate is not tied to vcpkg exclusively; it just provides it as a convenient default. For example, if you wanted to use **Conan**, you could remove or ignore vcpkg and instead run Conan before CMake to install deps, then use Conan’s CMake integration.
-
-### Updating CI for New Modules/Dependencies
-
-When you extend the project, consider if the CI (GitHub Actions workflow) needs updates:
-
-* If you add a new dependency, ensure the CI environment has any system requirements for it (for example, if it’s something like a library that needs system libs or special tools, install those in the CI yaml). However, if it’s a pure vcpkg library, usually nothing else is needed; vcpkg will handle it.
-* If you added a new test executable, the `ctest --preset test-all` should still catch it. If you label tests and have presets for groups, you might add new presets if needed.
-* If you added packaging for a new component, adjust CPack config if necessary.
-* Usually, though, no CI changes are needed for just adding code or vcpkg dependencies; the existing workflow will just pick them up because it runs CMake and builds all.
-
-To summarize, **extending the boilerplate** is done by following the patterns already in place:
-
-* Use the structured directories to add new code modules.
-* Copy/adapt CMake targets as examples.
-* List new dependencies in the manifest or CMake as appropriate.
-* Everything is centralized via CMake, so as long as CMakeLists are updated, the various tools (build, IDE, CI) will automatically include your new additions.
-
-## Third-Party Dependency Management
-
-The boilerplate uses **vcpkg** for third-party dependency management, which provides a cross-platform way to declare and obtain libraries your project needs. Here’s how dependency management works in this template:
-
-* **Vcpkg Manifest Mode:** The presence of `vcpkg.json` in the root means the project is in manifest mode. You list all direct dependencies in this JSON file under `"dependencies"` (and you can specify version constraints or features if needed). For example, the boilerplate likely includes `"gtest"` (Google Test) in this list, so that unit testing is supported out of the box. When CMake configures the project, the vcpkg toolchain will read this manifest and ensure those packages are installed for the target triplet (platform/arch).
-
-* **Integration with CMake:** In the top-level `CMakeLists.txt`, there is logic to use vcpkg. Specifically, if the environment variable `VCPKG_ROOT` is defined and no other toolchain is set, it will set CMake’s toolchain file to the vcpkg one. This means if you’ve bootstrapped vcpkg and set `VCPKG_ROOT`, you don’t have to do anything special – CMake will automatically use vcpkg. If for some reason you want to opt out, you could unset that var or comment out that section.
-
-  Additionally, CMakePresets might have `cacheVariables` defined to point to the vcpkg toolchain or set the triplet (for example, on x64 Windows, `VCPKG_TARGET_TRIPLET=x64-windows` might be set in the preset). This ensures the correct binary versions of libs are used.
-
-* **Installing Dependencies:** With manifest mode, you typically do **not** run `vcpkg install` manually for each lib. Instead, CMake will call into vcpkg internally to install any missing libraries during the configure step. The first time you configure on a new machine or after adding a dependency, it may download and build that library. They get installed into the `vcpkg_installed` directory within your vcpkg root under the appropriate triplet. These are then found by CMake via config files.
-
-* **Using Libraries in Code:** Once a dependency is added and installed, you can use it in your CMakeLists. For example, for **GLM (a header-only math library)**, after adding `"glm"` to vcpkg.json and configuring, you can do `find_package(glm CONFIG REQUIRED)` and then link to `glm::glm`. For **Boost**, you might add several components like `"boost-filesystem"`, `"boost-system"`, etc., and use `find_package(Boost ...)`. vcpkg provides CMake integration for most ports, which the boilerplate takes advantage of. This way, you don’t have to manually set include directories or library paths; the toolchain does it.
-
-* **Updating and Versioning:** If you want a specific version of a dependency, vcpkg allows you to specify a version or port snapshot in vcpkg.json (see vcpkg documentation on versioning). If you run `vcpkg upgrade` it can update ports, but in CI and a team environment, it’s good to lock versions for stability. The template doesn’t force a specific vcpkg commit, but you might choose to, for example, include vcpkg as a submodule at a known commit for reproducibility.
-
-* **Platform Specific Dependencies:** The manifest can specify conditional dependencies based on platform. For example, if you need one library on Windows and a different one on Linux, you can have `"dependencies": { "platform": "windows", "name": "foo" }` entries. This helps manage platform-specific needs. Check vcpkg manifest documentation for exact syntax.
-
-* **Non-vcpkg Dependencies:** If a required library is not available in vcpkg or you choose not to use vcpkg for it, you have a few options:
-
-  * **Find it on the system:** Write a `FindXYZ.cmake` module or use CMake’s `find_package` if it’s something common that CMake knows (like Threads or OpenGL). Place custom Find modules in the `cmake/Modules` folder (ensure you add that to `CMAKE_MODULE_PATH`).
-  * **Add as subproject:** You can include the library’s source in, say, an `external/` directory and use `add_subdirectory` to build it as part of your project. This way, you avoid external package managers. The boilerplate doesn’t have an `external/` folder by default, but you can create one. For instance, some projects vendor dependencies by copying source or adding git submodules, then they integrate via CMake.
-  * **Use another package manager:** The template is centered on vcpkg, but nothing stops you from using Conan or others. If using Conan, you’d typically run it prior to CMake to install deps, then CMake would find those. That would be an out-of-band process not currently automated by this boilerplate.
-
-* **Removing a dependency:** If you remove something from vcpkg.json, you might want to run `vcpkg remove` for it, but generally it just won’t be used anymore. Keeping the manifest tidy ensures CI doesn’t waste time building unused libs.
-
-* **Checking in vcpkg artifacts:** Usually, you do not commit the installed libraries or the vcpkg directory (it can be huge). Each developer or CI environment runs the bootstrap and install as needed. You might commit the `vcpkg.json` and maybe a `vcpkg-lock.json` (if you use version locking). Developers should run a CMake configure to get dependencies. The boilerplate’s documentation suggests a script that installs required system packages for different OSes, which could include installing vcpkg itself or needed packages; however, vcpkg being a one-time thing, it’s often managed outside of CMake.
-
-In short, **to add a third-party library**:
-
-* Put it in `vcpkg.json`.
-* Include and link it in your C++ code and CMake.
-* Let the build handle the rest.
-
-The benefit of this approach is reproducibility and consistency: everyone uses the same library versions, and CI can easily get the environment set up by just using the manifest. It also simplifies cross-platform differences (vcpkg abstracts away whether on Windows you need a different binary than on Linux, etc., as long as the port exists for both).
-
-If at any point you run CMake and it complains about not finding a package or vcpkg, double-check that `VCPKG_ROOT` is set or that you ran the bootstrap. You can also manually trigger an install by invoking `vcpkg install <pkg>:<triplet>` if needed to debug things.
-
-## Automation, CI/CD, and Testing Framework Integration
-
-This project comes with built-in support for Continuous Integration/Continuous Deployment (CI/CD) and various automation scripts to streamline development and maintain code quality. Here’s an overview of the automation and testing aspects:
-
-### GitHub Actions CI
-
-In the `.github/workflows/` directory, there is a workflow file (e.g., `build_cmake.yml`) that defines the CI pipeline for the project. While the exact contents can be referred to in the repo, generally this workflow will:
-
-* **Trigger** on pushes and pull requests to relevant branches (often `main`).
-
-* **Matrix build** across different platforms: typically Windows, Linux, and possibly macOS. This ensures the project builds and passes tests on all supported OS.
-
-* **Install Dependencies**: The workflow will set up the environment, which might include actions like checking out the code, installing CMake, installing vcpkg or other tools, etc. Since the project uses vcpkg, the CI may use a pre-installed vcpkg cache or bootstrap a new one. There is likely a cache step to cache the `vcpkg_installed` packages between runs to speed up subsequent builds.
-
-* **Build**: The CI will run the equivalent of the build script or manual steps. For example, on Ubuntu it might run the `build_all.sh`, and on Windows the `build_all.ps1`, or directly use the CMake presets (the scripts internally use those anyway). This will compile both Debug and Release (depending on the intended coverage).
-
-* **Run Tests**: After building, the CI runs the test suite. This is probably done via CTest (e.g., `ctest --output-on-failure --preset test-all`). If any test fails, the CI job fails.
-
-* **Collect artifacts**: If the build produces useful artifacts (like documentation or packages or coverage reports), the workflow might upload those. For instance, after a successful release build, it could call `cpack` to produce installers and then upload them as GitHub Actions artifacts for download. The template mentions “setup installers for Windows (NSIS) and packages for deb and rpm”, so the CI likely invokes CPack to create those. They could be stored or even deployed (depending on project needs). Since this is a boilerplate, by default it may just do it to verify the process, not necessarily publish them.
-
-* **Coverage**: With gcov & lcov integrated, the CI might generate a code coverage report when tests are run (especially in Linux using gcov). Some projects upload this to a service (like Codecov). Check if there’s any mention of coverage in the workflow or README. If you want coverage, you’d ensure to compile with `-O0 -g --coverage` (maybe a special preset or build flag) and then run tests and lcov to collect results. This might not be enabled by default, but the pieces (lcov) are present to allow it.
-
-* **Static Analysis in CI**: The workflow might also run clang-tidy or other analysis as part of the build. If clang-tidy is set up to run automatically during compilation (via CMake’s `CMAKE_CXX_CLANG_TIDY`), then any warnings it generates could be treated as errors (if so configured) and fail the build, enforcing clean static analysis. Similarly, there may be a separate job or target to check formatting (some projects have a `format-check` target using clang-format). If integrated, the CI could run that to ensure code is formatted per `.clang-format`. Given the template’s emphasis on these tools, you can incorporate such steps (e.g., run `clang-format -Werror` on the diff, etc.).
-
-* **GitLab CI**: The README bullet suggests a GitLab CI configuration is also considered. The template might not include the file, but the structure is such that adapting to GitLab is easy – you’d basically do similar steps in a `.gitlab-ci.yml`. If you host your code on GitLab or another CI, you can mirror the GitHub Actions logic there.
-
-* **Continuous Deployment**: Actual deployment (like releasing artifacts) is not typically done in a boilerplate, but you have everything needed to package, so hooking up a deployment (for example, publishing a release on tag, or uploading to a package repository) can be done when you need it.
-
-**Tip:** If using this template, update the CI badge in your README (if any) and ensure that the CI is actually running on your repository (for example, enabling GitHub Actions on your repo). The boilerplate likely has a badge for GitHub Actions in the README (though at the time of writing it had none since 0 stars, etc., but one can add it).
-
-### Continuous Integration Workflow Steps (Typical)
-
-1. **Checkout code** – Uses `actions/checkout` to get the repository code.
-2. **Set up tools** – For example, uses `actions/setup-cmake` or simply the system’s cmake, install ninja, etc. On Windows, might use choco to install ninja or do `-G Ninja` with VS.
-3. **Set up vcpkg** – Possibly uses `actions/setup-vcpkg` which can handle caching. If not, it might manually run bootstrap and set `VCPKG_ROOT`.
-4. **Configure & Build** – Run CMake configure with presets and then build. If using the provided script, it might just call that script.
-5. **Run Tests** – Execute `ctest` or the script might do it.
-6. **Post-processing** – Save artifacts like:
-
-   * Testing results (sometimes as JUnit XML if using `CTest --output-junit`).
-   * Coverage: If they generate a coverage report (like an HTML or lcov info), upload it or send to codecov.
-   * Binaries/packages: Upload NSIS installer, .deb, .rpm, etc., perhaps only on certain branches or when a version tag is made.
-7. **Caching** – The workflow likely caches the `build/` folder or more importantly, the `vcpkg` installed libraries, to avoid re-downloading on each run. This can dramatically speed up CI.
-
-The boilerplate’s CI config is meant as a starting point; you can customize it to your needs (for example, add a job for static analysis or split build and test into separate jobs).
-
-### Testing Framework
-
-As mentioned, **Google Test** is included via vcpkg and integrated into the build. A few points about the testing setup:
-
-* All test executables (for each library and the overall test directory) are registered with CTest (this happens because `enable_testing()` is called and each add\_test in CMake registers them).
-
-* You can group tests by naming conventions or labels. The example presets show a `test-library1`, which implies perhaps tests have labels like `library1` that CTest can filter on. Possibly each library’s CMakeLists could add a label to its tests (e.g., `set_tests_properties(gameplay_tests PROPERTIES LABELS "gameplay")`).
-
-* The command `ctest --preset test-all` will run all tests across all components, which is convenient in CI and for developers.
-
-* GTest usage: You write tests using the TEST() macros. Because GTest is included as a dependency, you can include `<gtest/gtest.h>` in your test files. The build links against GTest::gtest\_main or similar, which provides `main()` for tests. If you prefer using Catch2 or another framework, you could swap it out by adjusting the dependencies and test CMakeLists accordingly.
-
-* **Fuzz Testing:** If fuzz tests are implemented (not common in every project, but supported here), enabling `ENABLE_FUZZING` will compile fuzz targets. Running them is separate from CTest (often you run fuzzers manually because they run indefinitely until stopped or input found). The boilerplate sets some fuzz run parameters (FUZZER\_FLAGS) for Clang and encourages using Clang for fuzzing. This is an advanced tool for security and robustness testing.
-
-### Code Quality Automation
-
-Beyond tests, the template automates code quality checks:
-
-* **Clang-Format:** You can enforce formatting by running `clang-format -i` on your source or via an IDE integration. The CI might not automatically check format unless you add a step (some projects do a `git diff` and run clang-format in check mode to ensure no diffs). The config file is provided, so at least all contributors can format consistently.
-* **Clang-Tidy & Static Analysis:** If `clang-tidy` is installed and the CMake integration is active, during compilation you may see clang-tidy warnings in the output. The `CodeFormatAndAnalysis.cmake` likely sets `CMAKE_CXX_CLANG_TIDY` to something like `clang-tidy;--format-style=file;--checks=*` or a specific set of checks. This means each file compiled will also be run through clang-tidy. It could slow builds, so sometimes this is enabled only on demand or in CI.
-
-  * You can disable or tailor clang-tidy checks via the `.clang-tidy` file. The provided one in the project presumably has some default checks configured.
-  * In CI, you might treat clang-tidy warnings as errors to maintain a high standard of code (the template doesn’t explicitly say, but it’s common to do so).
-* **Include-What-You-Use (IWYU):** The mention of IWYU suggests they have considered it. IWYU is a tool to check include directives. Integrating IWYU can be done similarly to clang-tidy (as a CMAKE\_CXX\_INCLUDE\_WHAT\_YOU\_USE target). If turned on, it will output suggestions after compile. Possibly this is set up behind an option in the cmake scripts (like `ENABLE_IWYU`).
-
-  * Typically you wouldn’t run IWYU on every compile in CI (it’s a bit noisy and can be heavy). Instead, you might run it locally when cleaning includes or as a special CI job occasionally.
-* **Address/Memory Sanitizer in CI:** Another good practice is to have one of the CI jobs run AddressSanitizer build and tests to catch memory errors. Since presets are available, you could configure an additional job in the workflow to do `cmake --preset debug-sanitize-address` + build + test (with `test-sanitize-address` preset). This isn’t always enabled by default (because sanitizers can find issues that might not be fixed yet), but the boilerplate author clearly expects sanitizers to be used during development. Setting up a weekly or per-PR ASan run can greatly improve code quality by detecting issues early.
-
-### Deployment Automation
-
-Though not fully in scope of a boilerplate, the pieces are in place to automate deployment:
-
-* **CD via GitHub Releases**: One could extend the GitHub Actions to create a release when you push a tag. Using the NSIS installer, .deb, etc., that are built, the workflow could attach them to the GitHub release. The template doesn’t do it by default (since it’s project-specific), but it's easy to implement with the given packaging tools.
-* **Documentation deployment**: If you wanted, you could auto-deploy Doxygen docs to GitHub Pages. This would involve a GH Actions step after docs are built to push the HTML to a `gh-pages` branch. Not set by default, but possible.
-
-### Local Developer Automation
-
-There are also scripts intended for developers:
-
-* `devenv_and_run.sh`: This script likely sets up a development environment quickly (maybe via Docker or installing packages) and runs the application. It might be intended for use inside the dev Docker container (for instance, it might mount the project, install apt packages, then compile and run). If you open it, you may find commands to apt-get install all needed packages, demonstrating what you should have on your system. This can be helpful if a new developer wants to quickly get going – they can run this script on a fresh machine (especially a Linux VM) and it will prepare everything.
-* `docker_devenv.sh`: Possibly a helper to launch the docker dev environment (maybe it does `docker-compose up dev` or similar). If you prefer working in Docker to avoid installing dependencies on your host, this is the route.
-* The provided Docker Compose has a service that automatically rebuilds in the container (the “dev” service mounts the code and lands you in a bash shell in Debug mode). This is very useful for an isolated dev sandbox or for developing on Windows for Linux, etc. The "app" service in Docker Compose can be used to run the final app in Release mode, possibly as a test server if it was a web service (hence the port mapping in the YAML).
-
-**Continuous Integration ensures that the boilerplate and any project based on it remain robust across environments** – every commit is built and tested. Meanwhile, the integration of tools like clang-tidy and sanitizers means that many potential bugs are caught early.
-
-To fully leverage these:
-
-* Always write and update tests for new features.
-* Monitor the CI results and fix warnings/errors promptly.
-* Use the same build steps locally (via presets or scripts) that CI uses, so you catch issues before pushing.
-* Keep the CI configuration updated if you add dependencies or change build logic (e.g., if you add a new required OS package, update the CI YAML’s install step correspondingly).
-
-## Common Pitfalls and Troubleshooting
-
-Despite the careful setup, you might encounter some issues when using or adapting the boilerplate. Below are common pitfalls and ways to address them:
-
-* **CMake Version Too Low:** If you run CMake and get an error like *“CMake version X required”*, it means your CMake is older than 3.26. Solution: Upgrade CMake to the required version. On Linux, you may need to use kitware’s apt repository or a snap. On macOS, brew cask for CMake. On Windows, install the latest from cmake.org. This boilerplate uses modern features (like presets and new commands) that require a recent CMake.
-
-* **Missing Vcpkg or Dependencies Not Found:** If configuration fails with messages about packages not found (e.g., cannot find GTest or some other library), likely the vcpkg integration didn’t run. Make sure you have vcpkg set up and `VCPKG_ROOT` environment variable pointing to it. Another cause could be not using the presets (which automatically use the toolchain). If you manually ran `cmake ..` without the toolchain, CMake wouldn’t know about vcpkg. Always use the provided presets or specify `-DCMAKE_TOOLCHAIN_FILE=$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake` manually if you aren’t using presets. If you did all that and still not found, check that the dependency name in `vcpkg.json` is correct and that vcpkg actually installed it (you can open `vcpkg_installed/<triplet>/` and see if the library files are there). Running `vcpkg install` manually for that lib might give more insight if something’s wrong.
-
-* **Build Errors on Windows (MSVC):** Some common ones:
-
-  * *MSVC can’t find `<stdio.h>` or other basics:* Usually means you didn’t launch in the Developer Command Prompt or didn’t have the environment. If using the VS GUI or CMakePresets via VS, this shouldn’t happen. If using command line, use the “x64 Native Tools Command Prompt for VS” for running cmake/ninja, or run `vcvarsall.bat` to set env.
-  * \*LNK1181 cannot open *.lib:* Possibly vcpkg didn’t install something or a path is too long. Check the path length of the lib listed; if extremely long, enabling long path support might help, or move the project to a shorter path.
-  * *Warnings as errors:* The boilerplate might set `/WX` (treat warnings as errors) for some configurations. If you encounter a build break due to a harmless warning (like conversion or unused variable), you have two choices: fix the underlying code to be warning-free (preferred), or disable that specific warning in the CMake files for that target. It’s generally better to keep code warning-free to maintain high quality.
-  * *Sanitizer not supported:* If you try to use AddressSanitizer with MSVC, you might get an error that `-fsanitize=address` is unrecognized. MSVC’s CL doesn’t support that flag; only clang-cl does, and even then you need LLVM’s runtime. The preset might not attempt sanitizers on Windows, but if you forced it, know that it’s not really workable except using clang on Windows. Use sanitizers on Linux/Clang for best results.
-
-* **Build Errors on Linux/Clang/GCC:**
-
-  * *Undefined references or link errors:* Possibly missing `target_link_libraries` for something. For example, if you use math functions from `<cmath>` and get undefined ref to `pow`, you might need to link `m` library (though CMake usually handles that). Or if you added a library and forgot to link its dependencies, you’ll see it here.
-  * *Multiple definition or ODR issues:* If you inadvertently have the same source file added twice or a function defined in a header without inline in multiple sources, you’ll get linker errors. Check that you didn’t list the same file in multiple targets, etc.
-  * *Sanitizer runtime not found:* If you build with sanitizers and try to run a binary, and it errors that it can’t find `libasan.so`, it might mean on your system the sanitizer runtime isn’t in the default library path. On some distributions, you need to install a package (like `libasan` for GCC’s ASan or ensure you use `clang++` which links its own runtime). This is environment-specific. Usually, just using Clang or GCC that comes with sanitizers should work out of the box.
-
-* **Tests Not Running or Not Discovering:** If you run `ctest` and it says “No tests found”, it might be because CTest wasn’t enabled or tests were not built. Make sure `-DBUILD_ALL_TESTS=ON` (it is by default) and that you indeed built the test targets. If you only built the main target and not the tests target, CTest might have nothing. Running `cmake --build --preset build-debug` in the template should build everything (including tests if BUILD\_ALL\_TESTS is ON). If you manually build via IDE, ensure to build the tests project or target. In CLion or VSCode, tests might show up in their test explorers if CTest is integrated well.
-
-* **IDE Integration Issues:**
-
-  * In VSCode with CMake Tools extension, you can choose the presets or let it configure. The presence of CMakePresets should simplify that – you should see the list of presets to choose from. If it doesn’t, update the extension. If using an older approach (kits and variants), you might have conflicts; prefer presets.
-  * In CLion, as of 2022.3, it supports CMakePresets too. If not, CLion might just treat it like a normal CMake project (you may have to set CMake options in CLion’s GUI).
-  * If your IntelliSense doesn’t pick up includes, ensure the `compile_commands.json` symlink is present at root. Some editors (vim, VSCode) use that for auto-completion. The template provides `compile_commands.json -> build/compile_commands.json`. If that symlink is broken (e.g., on Windows it might not be created as symlink), you may have to copy it manually or adjust your editor settings to point to `build/<config>/compile_commands.json`. On Linux/macOS, the symlink should work.
-
-* **Docker Dev Environment Issues:**
-
-  * If using the provided Docker, sometimes file permissions can be an issue (files created as root vs your user). The docker-compose is likely set up to avoid that by using your UID, but if not, you can adjust the Dockerfile to add a user.
-  * If you modify the docker files (like adding packages), remember to rebuild the container (`docker-compose build`).
-  * Ensure that the project directory is not overly large or with unneeded files when binding into Docker, as that can slow down things on some OS (especially Windows with file sharing to Linux container).
-  * If network is needed in container (to download vcpkg ports), make sure your Docker network settings allow internet access (generally yes unless corporate firewall issues).
-
-* **Continuous Integration Failures:**
-
-  * If the CI fails but your local build passes, inspect the logs carefully. Common differences: case-sensitivity (Linux is case-sensitive, Windows is not – maybe you included a header as `"MyFile.h"` but actual is `"myfile.h"`; works on Windows, fails on Linux), uninitialized memory (sometimes only detected by ASan in CI), or missing dependencies on CI (maybe you installed something locally that CI doesn’t have).
-  * Use the same steps as CI locally to reproduce – e.g., use a fresh Docker container that mimics CI environment.
-  * If builds are timing out or slow on CI, consider trimming down what CI does (maybe it doesn’t need to build both debug and release every push, could do debug on push, full on release, etc.), or improve caching (cache vcpkg, ccache).
-  * If a package fails to build on CI through vcpkg (rare, but could happen if vcpkg port is broken for a platform), you might temporarily disable that dependency for that platform (using manifest `overlay` or conditional) or pin to a known good version, or open an issue in vcpkg.
-
-* **Cleaning and Re-configuring:** If you encounter weird CMake cache issues (like you change something but it’s not taking effect), you can always delete the `build/` directory and re-configure from scratch (or use `cmake --preset <name> --clean-first` to clear the cache). Because everything is out-of-source, a clean build is easy.
-
-* **Understanding the Build Output:** The template sets output directories for artifacts to `bin` and `lib` under the build tree. So after build, check `build/<preset>/bin` for executables and DLLs, `build/<preset>/lib` for static or import libraries. If you don’t see expected outputs, maybe targets weren’t added or named correctly. Use `cmake --build . --target help` in the build dir to list all targets CMake knows; maybe your target has a different name or wasn’t built.
-
-Finally, if you run into a problem not covered here, it can be helpful to consult the repository’s README and issues on GitHub. Since this is a template, others might have had similar questions. The README itself provides a quick summary of usage, which can be a good reference if you feel lost. And of course, standard debugging of CMake (with `--trace-expand` or looking at cache logs) can help for configuration issues.
-
-**Troubleshooting Checklist:**
-
-* Did CMake configure without errors? If not, fix those first (missing packages, etc.).
-* Was the correct preset used? (Check CMakeCache.txt to see if options match what you expect).
-* Were all intended targets built? (Use `cmake --build --target <name>` if needed).
-* Are you running tests in the correct build directory? (CTest by default in a multi-config might need `-C Debug`).
-* Did you update submodule or external dependencies? (If vcpkg is submoduled, do `git submodule update`).
-* Is your compiler toolchain correct? (Sometimes systems with multiple compilers might pick the wrong one if CC/CXX env is set unexpectedly).
-* For any persistent issue, try building in verbose mode (e.g., `cmake --build --verbose`) to see commands, or adding message prints in CMakeLists to debug logic.
+Full hosted application, with the repository layout preserved:
+
+```cmake
+cmake_minimum_required(VERSION 3.26)
+include(cmake/Bootstrap.cmake)
+boilerplate_bootstrap()
+project(MyProduct VERSION 1.0.0 LANGUAGES CXX)
+include(cmake/Boilerplate.cmake)
+boilerplate_project(CAPABILITIES developer)
+
+boilerplate_add_library(core SOURCES lib/core.cpp INCLUDE_DIR include)
+boilerplate_add_runtime(engine SOURCES src/engine.cpp LIBRARIES core::core)
+boilerplate_add_application(editor SOURCES src/editor.cpp RUNTIMES engine)
+
+# Additional process realization of the same application image.
+boilerplate_add_host(editor_cli KIND CONSOLE)
+boilerplate_host_application(editor_cli editor)
+
+boilerplate_finalize_project()
+```
+
+The library header includes `core_export.h` and uses `CORE_EXPORT` on its public
+functions/classes. Targets `core::shared`, `core::static`, `core::core` are provided;
+`core::core` prefers shared when both variants exist. Installation generates
+relocatable `find_package(core CONFIG REQUIRED)` packages and unique export headers.
+`PUBLIC_LIBRARIES`, `PRIVATE_LIBRARIES` and custom `PACKAGE_CONFIG` support dependencies.
+No allocator implementation, runtime API or benchmark CLI is assumed by the modules.
+
+The two checked-in example libraries are intentionally **not clones**. `library1`
+is dependency-free and owns a local policy pack with different shared/static
+variant policies. `library2` has a public `Threads::Threads` dependency, its own
+installed package config with `find_dependency(Threads)`, a different local policy
+pack and target PCH. `boilerplate_check_cmake` installs and relocates both packages
+and builds separate consumers, so per-library customization is a regression fixture
+rather than README-only syntax.
+
+## Ready knobs
+
+Pass `-DNAME=value` at configure time. Lists use semicolons; quote the whole argument.
+
+| Knob | Default / purpose |
+| --- | --- |
+| `BOILERPLATE_LIBRARIES_ONLY` | OFF; root entry point skips application/examples/fuzz/docs when ON |
+| `BOILERPLATE_BUILD_APPLICATION` | ON; sample application |
+| `BOILERPLATE_BUILD_SHARED`, `BOILERPLATE_BUILD_STATIC` | Shared ON, static OFF by default; presets may select both |
+| `<NAME>_BUILD_SHARED`, `<NAME>_BUILD_STATIC` | Per-library overrides, e.g. `LIBRARY1_BUILD_STATIC` |
+| `BOILERPLATE_BUILD_TESTS`, `BUILD_TESTING` | Dependency-free checks; root defaults ON, standalone `lib` presets enable them |
+| `BOILERPLATE_BUILD_GOOGLE_TESTS` | OFF; optional GoogleTest suites |
+| `BOILERPLATE_BUILD_BENCHMARKS` | OFF; custom benchmark examples |
+| `BOILERPLATE_BUILD_GOOGLE_BENCHMARKS` | OFF; Google Benchmark examples; may be ON together with custom benchmarks |
+| `BOILERPLATE_BENCHMARK_GROUPS` | `all`; select `custom;google` or project-defined groups |
+| `BOILERPLATE_BUILD_<TARGET>` | Per-benchmark switch, e.g. `BOILERPLATE_BUILD_LIBRARY1_BENCH` |
+| `BOILERPLATE_BUILD_EXAMPLES` | OFF; explicit application/example targets |
+| `BOILERPLATE_BUILD_QT_EXAMPLE` | OFF; Qt 6 Widgets example, enabled by `app-qt-*` presets |
+| `BOILERPLATE_BUILD_PROPERTY_TESTS` | OFF; RapidCheck property-test example |
+| `BOILERPLATE_BUILD_FUZZERS` | OFF; byte-fuzz harness example (`libfuzzer|aflpp|honggfuzz`) |
+| `BOILERPLATE_BUILD_FUZZTESTS` | OFF; Google FuzzTest example |
+| `BOILERPLATE_CXX_STANDARD` | 23; 17/20/23 supported |
+| `BOILERPLATE_WARNINGS`, `BOILERPLATE_WARNINGS_AS_ERRORS` | ON / OFF; target-scoped warnings |
+| `BOILERPLATE_HARDENING` | OFF; stack protector, Linux RELRO; avoids forcing executable PIE flags onto libraries |
+| `BOILERPLATE_COVERAGE` | OFF; gcov-compatible instrumentation, requires GCC/Clang without LTO/PGO |
+| `BOILERPLATE_CCACHE`, `BOILERPLATE_CLANG_TIDY`, `BOILERPLATE_UNITY_BUILD` | OFF; use the corresponding existing tools / CMake feature |
+| `BOILERPLATE_FRAME_POINTERS` | OFF; preserve frame pointers for profiling/unwinding |
+| `BOILERPLATE_INSTALL` | ON; package exports and application installation |
+| `BOILERPLATE_PROJECT_CAPABILITIES` | `developer`; top-level project capability composition |
+| `BOILERPLATE_EMBEDDED_PROJECT_CAPABILITIES` | `project-minimal`; behavior under `add_subdirectory()` |
+| `BOILERPLATE_DEPENDENCY_PROVIDER` | `system`; `none|system|vcpkg|fetchcontent|cpm` bootstrap metadata/toolchain mode |
+| `BOILERPLATE_COMPILER_CACHE` | `auto`; `sccache|ccache|none` project launcher policy |
+| `BUILD_DOCS`, `ENABLE_PACKAGING` | OFF; append `docs` / `packaging` project capabilities in this example root |
+| `BOILERPLATE_FETCH_DEPENDENCIES` | OFF; explicitly permit pinned FetchContent fallback |
+| `BOILERPLATE_PBT_BACKEND` | `rapidcheck`; property-testing backend |
+| `BOILERPLATE_FUZZ_BACKEND` | `libfuzzer`; `libfuzzer|aflpp|honggfuzz` |
+| `BOILERPLATE_FUZZ_SANITIZER` | `address-undefined`; fuzz-harness instrumentation |
+| `BOILERPLATE_FUZZTEST_MODE` | `unit`; `unit|fuzzing|libfuzzer` |
+
+The checked-in `vcpkg.json` exposes optional manifest features `tests`, `pbt`,
+`benchmarks`, `graphics`, and `qt`; byte-fuzz engines remain host tools/compiler
+wrappers rather than library dependencies. The manifest baseline is pinned, so
+CI/local installs resolve the same port graph; package versions come from that
+baseline unless a feature genuinely needs a separate minimum constraint.
+
+Find installed packages with `CMAKE_PREFIX_PATH` or use a package-manager toolchain
+via `CMAKE_TOOLCHAIN_FILE` **on the initial configure**. Default presets do not
+require vcpkg. Disabled components do not search for their optional dependencies.
+There are no unconditional clang-tidy/IWYU/ccache invocations or global optimization
+flags. The reusable core lives in `lib/cmake/`; the root `cmake/` directory is now a
+thin higher-level execution layer rather than a duplicate build implementation.
+
+With `BOILERPLATE_DEPENDENCY_PROVIDER=vcpkg`, an explicit `CMAKE_TOOLCHAIN_FILE`
+takes priority. Otherwise bootstrap and `build_all.*` resolve vcpkg in this order:
+`BOILERPLATE_VCPKG_ROOT`, CMake variable `VCPKG_ROOT`, environment `VCPKG_ROOT`,
+`vcpkg/`, `external/vcpkg/` or `third_party/vcpkg/` under the source directory,
+the `vcpkg` executable in `PATH` (following symlinks), `vcpkg/` under `HOME`,
+`USERPROFILE` or `LOCALAPPDATA`, then `VSINSTALLDIR/VC/vcpkg`.
+Candidates must contain `scripts/buildsystems/vcpkg.cmake`; an invalid explicit
+root fails instead of silently selecting another installation. The selected root
+is printed during configuration. Nothing is downloaded by discovery itself.
+The Visual Studio `CMakeSettings.json` configurations use this same bootstrap;
+no machine-specific drive/path is required. Use a fresh build directory when
+switching an already cached toolchain.
+
+## Project capabilities
+
+Project capabilities own **project lifecycle and workflows**, not target compile/link
+semantics. They compose independently from `POLICIES` and have configure/finalize hooks:
+
+```cmake
+boilerplate_project(
+  TOP_LEVEL_CAPABILITIES developer docs
+  EMBEDDED_CAPABILITIES project-minimal)
+
+# targets are registered here
+
+boilerplate_finalize_project() # analysis/docs/package/diagnostic finalizers see the complete graph
+```
+
+Primitive capabilities: `project-minimal`, `compile-commands`, `compiler-cache`,
+`formatting`, `static-analysis`, `testing`, `property-testing`, `fuzzing`, `coverage-report`, `docs`,
+`packaging`, `reproducible-build`, `build-info`, `diagnostics`, `cuda`, and
+`web-deployment`. Convenience compositions are `developer`, `quality`, `distribution`,
+`ci`, and `full`; they are only named lists, not mutually exclusive rails.
+
+`developer` gives compile commands, optional compiler cache, format/analyze workflows,
+CTest, build metadata and diagnostics. Missing optional developer tools are skipped unless
+`BOILERPLATE_REQUIRE_PROJECT_TOOLS=ON`. `distribution` adds reproducible source-path
+mapping, build metadata and component-aware CPack packaging. `build-info` exposes both
+`build-info-<config>.json` and `boilerplate::build_info` / `<boilerplate/build_info.hpp>`.
+
+Bootstrap concerns that must precede `project()` stay separate. `Bootstrap.cmake` rejects
+in-source builds and can discover an installed vcpkg toolchain; it deliberately does
+not choose a compiler/generator. Embedded mode defaults to `project-minimal`, so consuming
+a library with `add_subdirectory()` does not acquire the parent's docs, analysis, packaging,
+fuzzing or developer workflows.
+
+Instrumentation and workflows are deliberately split: target policy `coverage` adds
+compiler/linker instrumentation, while project capability `coverage-report` creates the
+CTest/lcov report pipeline. Likewise Qt/graphics/runtime remain target policies; packaging
+is project lifecycle. `boilerplate_enable_qt_deployment(target)` attaches Qt's native deploy
+script when available.
+ PCH and shaders remain explicit source-aware helpers instead of artificial
+boolean capabilities; unity builds are a target policy.
+
+## Per-target policies
+
+Project presets choose the toolchain/configuration and provide defaults. Targets are
+the composition unit. `POLICIES` can reset or layer build capabilities without
+creating a preset for every combination:
+
+```cmake
+# Small std-only denominator even inside a heavily tuned parent build.
+boilerplate_add_library(core
+  SOURCES src/core.cpp INCLUDE_DIR include
+  POLICIES minimal)
+
+# Built-in runtime archetypes are already compositions of orthogonal pieces.
+boilerplate_add_library(runtime_core
+  SOURCES src/runtime.cpp INCLUDE_DIR include
+  POLICIES runtime-dagflow)
+
+# Capabilities remain composable: Qt/graphics do not reset runtime tuning.
+boilerplate_add_executable(inspector
+  SOURCES tools/inspector.cpp
+  POLICIES runtime-dagflow qt-widgets)
+```
+
+Policies compose left-to-right. `POLICY_OPTIONS KEY value ...` is the final per-target
+override. Policy hooks are the extension point for non-flag mechanics. Built-ins now include
+`runtime-dagflow`, `runtime-webserver`, diagnostic runtime policies, Qt6 capability
+policies, and Vulkan/GLFW/GLEW/GLM/ImGui capability policies. Shader compilation is
+an explicit source-aware helper. See [`lib/README.md`](lib/README.md#target-policies-and-composition)
+for the full composition model.
+
+Control-flow policies are also reusable: `cfi`, `cfi-icall`, `cfi-vcall` and
+`windows-cfg`. `runtime-hardened` composes `runtime`, `hardening` and `cfi`.
+For example, `POLICIES runtime-hardened` enables Clang CFI with ThinLTO/lld on Linux;
+Windows uses `POLICIES runtime hardening windows-cfg`. CFI traps by default;
+`POLICY_OPTIONS CFI_DIAGNOSTICS ON` enables fatal diagnostics. The backend validates
+the compiler and link requirements during configuration. See the
+[control-flow API and DLL/plugin limits](lib/README.md#control-flow-protection).
+
+```sh
+cmake --preset app-debug
+cmake --build --preset app-debug --target boilerplate_check_control_flow
+```
+
+
+### Property/PBT and fuzz stack
+
+The reusable testing layer now separates RapidCheck property tests, byte-oriented
+`LLVMFuzzerTestOneInput` fuzzing (libFuzzer/AFL++/honggfuzz), and Google FuzzTest.
+See [`lib/README.md`](lib/README.md#property-testing-and-fuzzing) for the helper API,
+compiler-wrapper requirements and vcpkg `pbt` feature.
+
+## Shaders, plugins and deployment
+
+The `app-qt-debug` and `app-qt-release` presets build the Qt 6 Widgets example
+with matching configure, build, test and workflow presets:
+
+```sh
+cmake --workflow --preset app-qt-debug
+# Equivalent individual steps:
+cmake --preset app-qt-release
+cmake --build --preset app-qt-release --parallel 4
+ctest --preset app-qt-release
+# Launch the window on a desktop:
+./out/build/app-qt-release/examples/qt/qt_widgets_example
+```
+
+Install Qt 6 Core/Gui/Widgets development packages and tools. For a separate Qt
+SDK, pass `-DCMAKE_PREFIX_PATH=/path/to/Qt/6.x/platform` on configuration.
+The example uses the `qt-widgets` target policy and exercises AUTOMOC, AUTOUIC
+and AUTORCC. Its smoke test uses `QT_QPA_PLATFORM=offscreen` and exits automatically,
+so CTest requires no display server. Ordinary presets keep the Qt example disabled.
+QML/Quick applications can use the existing `qt-qml-app` policy on their targets;
+these two presets select the Widgets example.
+
+CUDA targets use `cuda`, `cuda-debug`, `cuda-profiled`, `cuda-fast-math`, or the
+`runtime-cuda` composition after enabling the `cuda` project capability.
+The `app-cuda-debug` and `app-cuda-release` presets enable that capability with
+Debug/Release configuration and provide matching build, test and workflow presets:
+
+```sh
+cmake --workflow --preset app-cuda-release
+# Or configure explicitly (choose architectures for your deployment):
+cmake --preset app-cuda-debug -DBOILERPLATE_CUDA_ARCHITECTURES=75
+cmake --build --preset app-cuda-debug --parallel 4
+ctest --preset app-cuda-debug
+cmake --build --preset app-cuda-debug --target boilerplate_check_cuda
+```
+
+These presets require NVIDIA nvcc and default to `native` GPU architectures.
+Without a working GPU/driver, override the architecture as above. CUDA policies
+are still selected per target; the Debug preset alone does not enable device
+debugging (`cuda-debug`). The sample application remains CPU-only; the explicit
+`boilerplate_check_cuda` target builds the CUDA fixtures.
+See [CUDA profiles and checks](lib/cmake/docs/Cuda.md) for device architectures,
+runtime linkage, compatibility limits and a real nvcc regression check.
+
+Shader helpers support GLSL/SPIR-V and HLSL/DXC, named variants and transitive
+include dependencies. The full application layer is semantic rather than CMake-type
+driven: `boilerplate_add_application()` creates a hosted application image,
+`boilerplate_add_runtime()` creates a private linkable runtime image, and
+`boilerplate_add_plugin()` creates a runtime-loaded extension. `HOST` is an
+orthogonal execution role: create one with `boilerplate_add_host()` and attach a
+typed edge with `boilerplate_host_application()` or `boilerplate_host_plugin()`.
+The compatibility helper `boilerplate_add_apphost()` remains sugar for the common
+application case.
+
+Plugin composition and plugin placement are deliberately separate. An
+`APPLICATION -> PLUGIN` edge says that the plugin belongs to the application's
+extension set. With no explicit plugin host it follows the application's hosts
+(the normal in-process/co-hosted case); a `HOST -> PLUGIN` edge gives it explicit
+execution placement, for example a dedicated sandbox/plugin process. The framework
+deploys the resulting topology but does not impose a universal plugin callback ABI:
+the application/runtime or custom plugin host owns loading and negotiation.
+
+Ordinary `boilerplate_add_library()` targets stay consumer-facing and belong to the
+standalone core slice; `boilerplate_add_executable()` remains available for genuine
+standalone tools. `boilerplate_install_application()` deploys from the application
+root into a private module graph (`bin/`, `lib/<app>/`, `lib/<app>/plugins/`,
+`share/<app>/`), while `boilerplate_install_host()` supports standalone/custom host
+roots such as plugin hosts. See the [delivery API](cmake/Delivery.md) and the
+`boilerplate_check_execution_model` regression target.
+
+## Optimization profiles
+
+`BOILERPLATE_PROFILE` is the project/configuration default; target policies may override its optimization choices.
+
+`BOILERPLATE_PROFILE`: `custom`, `debug`, `relwithdebinfo`, `release`, `lto`
+(ThinLTO), `full-lto`, `native-thinlto`, `native-full-lto`, `o3` (release + symbols),
+`o3-lto`, `pgo-generate`, `pgo-use`, `lto-pgo-generate`, `lto-pgo-use`,
+`native-full-lto-pgo-generate`, `native-full-lto-pgo-use`.
+
+Individual knobs remain available: `BOILERPLATE_LTO_MODE=none|thin|full`,
+`BOILERPLATE_ENABLE_NATIVE`, `BOILERPLATE_DEBUG_SYMBOLS`,
+`BOILERPLATE_ENABLE_NO_SEMANTIC_INTERPOSITION`, `BOILERPLATE_ENABLE_NO_PLT`,
+`BOILERPLATE_ENABLE_GC_SECTIONS`, `BOILERPLATE_USE_LLD`, `BOILERPLATE_ENABLE_ICF`,
+`BOILERPLATE_ARTIFACT_SUFFIX`. ELF-specific switches are applied only on Linux.
+`BOILERPLATE_SANITIZER=none|address|undefined|address-undefined|thread|leak`.
+
+Useful presets: `lib-static`, `lib-shared`, `lib-aggressive` (native Full LTO,
+section GC, no-PLT, no semantic interposition, lld/ICF), `lib-address-undefined`,
+`lib-thread`, `app-asan`, `app-tsan`, `app-hardening`, `app-coverage`, `app-fuzz`.
+Named profiles own build type/LTO/PGO and require single-config generators.
+For Ninja Multi-Config/Visual Studio use `custom` and select `--config` explicitly.
+Native profiles target the build CPU; use ordinary release for portable distribution.
+MSVC supports ordinary builds/full IPO; GNU-style Clang is required for ThinLTO
+and the supplied PGO/fuzzer profiles. Unsupported combinations fail at configure time.
+
+## General research harness
+
+For repeatable runtime/server experiments, `lib/cmake/benchmark/Harness.cmake` exposes a
+self-contained CMake process harness shipped inside the reusable `lib/cmake/` tree.
+Running the harness does not require Python.
+
+```cmake
+boilerplate_add_harness(runtime_matrix
+  TARGET runtime_bench
+  CASES "${CMAKE_CURRENT_SOURCE_DIR}/bench/cases.json"
+  ROUNDS 9 WARMUP_RUNS 2 TIMEOUT 120
+  AFFINITY physical RANDOMIZE
+  METRICS run_p50_us payload_tasks_per_second
+  INVARIANTS checksum)
+```
+
+The generic runner owns subprocess lifecycle, process-group timeout/kill, CPU topology
+and affinity, SHA256 provenance, raw logs, randomized rounds, JSON metric summaries,
+invariant checks and optional Linux `perf stat` parsing. Domain semantics stay in the
+project adapter/cases file. See the
+[harness guide](lib/cmake/benchmark/README.md) and
+[CMake module map](lib/cmake/README.md).
+
+## Custom harness AND Google Benchmark
+
+Both can be enabled together:
+
+```sh
+# Uses installed benchmark package. Add the last switch to permit downloading it.
+cmake --preset lib-bench-both -DBOILERPLATE_FETCH_DEPENDENCIES=ON
+cmake --build --preset lib-bench-both --parallel 4
+ctest --preset lib-bench-both
+```
+
+Normal builds never execute measurements. CTest runs small correctness cases and
+Google Benchmark registration listing. Explicit measurement commands:
+
+```sh
+cmake --build --preset lib-bench-both --target run_sum_small
+cmake --build --preset lib-bench-both --target run_library1_google_bench
+cmake --build --preset lib-bench-both --target run_group_custom
+```
+
+`boilerplate_benchmarks` builds all enabled benchmarks; `benchmarks_custom` and
+`benchmarks_google` build individual groups. A `run_group_*` executes its scenarios
+sequentially even with `--parallel`; running one scenario does not run its siblings.
+Independent groups/manual invocations can still overlap; avoid that for comparisons.
+Select a group with `-DBOILERPLATE_BENCHMARK_GROUPS=custom` or disable a binary with
+`-DBOILERPLATE_BUILD_LIBRARY1_GOOGLE_BENCH=OFF`; this also avoids finding Google Benchmark.
+
+The **process harness** accepts any executable. Knobs:
+`BOILERPLATE_RUN_REPEATS=5`, `BOILERPLATE_RUN_WARMUP=1`,
+`BOILERPLATE_RUN_TIMEOUT=60`, `BOILERPLATE_RESULTS_DIR`,
+`BOILERPLATE_<SCENARIO>_ARGS` (CMake argument list), `BOILERPLATE_COMMAND_PREFIX`.
+Example Linux prefix: `'-DBOILERPLATE_COMMAND_PREFIX=taskset;-c;2'` or
+`'-DBOILERPLATE_COMMAND_PREFIX=perf;stat;--'`. Tools are supplied by the caller;
+CMake does not change CPU governor, affinity or privileges automatically.
+
+Each run creates a unique result directory with stdout/stderr per invocation,
+exit/timeout status, arguments, executable SHA256, source revision when available,
+profile/compiler settings and min/median/mean/p95 in microseconds. Environment
+variable names are recorded, not their values. The timer is CMake wall time for
+the entire subprocess, including startup; warmups launch separate processes.
+Use it for end-to-end workloads. Short timings and wall-clock adjustments are not
+a basis for microbenchmark claims. Failed runs fail the target and retain logs.
+
+**[Google Benchmark](https://google.github.io/benchmark/user_guide.html)** provides
+in-process timing, repetitions and JSON/CSV reporting. Its example runs once through
+the process wrapper and uses its own repetitions; its native JSON is under
+`results/google/` (same target/config overwrites that native file on another run).
+The independent process wrapper logs remain unique. The sample uses
+`DoNotOptimize`; replace its operation with your workload. Fallback versions are
+pinned to Google Benchmark v1.9.5 and GoogleTest v1.17.0 and can be overridden via
+`BOILERPLATE_GOOGLE_BENCHMARK_TAG` / `BOILERPLATE_GOOGLETEST_TAG`.
+Offline checkouts work through standard `FETCHCONTENT_SOURCE_DIR_GOOGLEBENCHMARK`
+and `FETCHCONTENT_SOURCE_DIR_GOOGLETEST` overrides with fetching enabled.
+
+## Checks, GoogleTest and fuzzing
+
+```sh
+cmake --workflow --preset app-google-tests
+cmake --build --preset app-debug --target boilerplate_check
+ctest --preset app-debug -L smoke
+ctest --preset app-google-tests -L google
+cmake --preset app-fuzz
+cmake --build --preset app-fuzz
+ctest --preset app-fuzz -L fuzz           # bounded -runs=1 smoke
+# Explicit longer fuzzing:
+cmake --build --preset app-fuzz --target run_fuzz_target
+```
+
+Plain checks return nonzero on failure (work with NDEBUG). GoogleTest uses CMake's
+`GoogleTest` discovery module. libFuzzer uses Clang's sanitizer runtime, keeps corpus
+under the build tree and has bounded explicit run targets. To fuzz a linked library,
+instrument its code too; instrumenting the fuzz entry alone does not add coverage
+to separately compiled dependencies. Sanitizer smoke validation in restricted
+ptrace environments may need `ASAN_OPTIONS=detect_leaks=0`; this disables leak
+checking only for that invocation, not in the presets.
+
+## API documentation
+
+Documentation is generated directly by CMake's `doxygen_add_docs()` in
+`lib/cmake/project/Documentation.cmake`; Python is not required. CMake generates
+the Doxyfile in the build directory. Install Doxygen and optionally Graphviz
+(`dot`) for diagrams, then run:
+
+```sh
+cmake -S . -B out/build/docs -G Ninja -DBUILD_DOCS=ON
+cmake --build out/build/docs --target docs
+```
+
+Open `out/build/docs/html/index.html`. The documentation includes the project
+guides and the public `proj`, `lib1` and `lib2` APIs, with parameters, return
+values, integer-overflow preconditions and worker-thread behavior. Tests,
+benchmarks and generated build trees are excluded from the API inputs.
+`BOILERPLATE_DOC_INPUTS` overrides the input paths. Doxygen warnings fail the
+docs target by default; `BOILERPLATE_DOC_WARN_AS_ERROR=OFF` makes them nonfatal.
+Generation does not require compiling the application or downloading packages.
+
+## PGO and build matrices
+
+```sh
+cmake --preset lib-native-full-lto-pgo-generate
+cmake --build --preset lib-native-full-lto-pgo-generate --target boilerplate_pgo_merge
+cmake --preset lib-native-full-lto-pgo-use
+cmake --build --preset lib-native-full-lto-pgo-use
+ctest --preset lib-native-full-lto-pgo-use
+```
+
+Training is explicit. `boilerplate_pgo_train` trains; `boilerplate_pgo_merge_only`
+merges existing profiles; `boilerplate_pgo_merge` does both. Register realistic
+bounded training via `boilerplate_pgo_workload` or scenario `PGO_ARGS`.
+`BOILERPLATE_PGO_DIR`, `BOILERPLATE_PGO_MERGED_PROFILE`, `BOILERPLATE_PGO_PROFILE`,
+`BOILERPLATE_LLVM_PROFDATA` control paths/tools. Updated profiles invalidate object
+files, including later `target_sources()` additions in their target directory.
+Use fresh raw profile directories after changing code. GCC manual PGO uses the same
+build/object paths for generate/use, with no LLVM merge step.
+
+```sh
+cmake '-DPRESETS=app-debug;app-release;lib-static;lib-shared' -DJOBS=4 \
+  -P lib/cmake/build/BuildMatrix.cmake
+# Or the thin shell/PowerShell wrapper:
+./build_all.sh '-DPRESETS=app-debug;app-release' -DJOBS=4
+```
+
+`build_all.sh` defaults to `MATRIX_PROFILE=all`: core debug/release plus `app-vcpkg-all`. It discovers vcpkg automatically; set `VCPKG_ROOT` to override or use `-DMATRIX_PROFILE=core` to skip package-manager coverage.
+
+The matrix configures, builds, tests and installs each preset to
+`out/artifacts/<preset>`. Set `ARTIFACT_DIR`, `RUN_TESTS=OFF`,
+`INSTALL_ARTIFACTS=OFF`, or `CONFIGURE_ARGS` as needed. CMake install handles native
+filenames/symlinks/export packages; there is no filename globbing for a specific
+project. Packages include `share/<project>/build-info-<config>.json` with public
+build settings and source revision/dirty state at configuration time.
+For a Clang PGO pair, list generate before use and add `-DTRAIN_PGO=ON` explicitly.
+Without it the matrix never trains; a fresh use preset fails without its profile.
+Workflow presets use native `cmake --workflow` for one configure/build/test chain.
+
+## Examples, allocators, references and comparisons
+
+Examples are first-class executable workloads rather than a separate build model:
+
+```cmake
+boilerplate_add_example(allocator_example
+  SOURCES examples/allocator.cpp
+  SMOKE
+  PGO
+  LABELS allocator)
+```
+
+The helper creates the executable, adds it to `boilerplate_examples`, registers
+`run_<name>` and the shared `run_group_examples` scenario target, and optionally
+adds a bounded CTest smoke check and PGO workload. Building examples never runs
+them implicitly.
+
+```sh
+cmake --preset app-examples -DBOILERPLATE_ALLOCATOR=mimalloc
+cmake --build --preset app-examples --target boilerplate_examples
+cmake --build --preset app-examples --target run_allocator_example
+cmake --build --preset app-examples --target run_group_examples
+ctest --preset app-examples -L allocator
+```
+
+`system`, `mimalloc`, `tbbmalloc` select an **explicit allocation adapter**.
+`boilerplate_use_allocator(target)` links the selected dependency and defines
+`BOILERPLATE_USE_MIMALLOC` / `BOILERPLATE_USE_TBBMALLOC`. The example shows matching
+allocation/free calls. This does not globally replace malloc/new. Libraries using
+such dependencies must also expose the appropriate installed `find_dependency()`.
+
+For an old version or another implementation:
+
+```sh
+cmake --preset app-debug -DBOILERPLATE_REFERENCE_SOURCE_DIR=/path/to/reference \
+  '-DBOILERPLATE_REFERENCE_CMAKE_ARGS=-DCMAKE_BUILD_TYPE=Release;-DBUILD_TESTING=OFF'
+cmake --build --preset app-debug --target reference
+```
+
+This uses CMake `ExternalProject` with a separate cache and target namespace.
+Reference builds are excluded from ALL; sources are explicit and not downloaded.
+The API also supports explicit reference tests/installation. The project's adapter
+must provide comparable workloads; CMake cannot infer equivalent APIs or settings.
+
+For two successful process-harness outputs with matching scenario/arguments:
+
+```sh
+cmake -DBASELINE=/path/before/result.json -DCANDIDATE=/path/after/result.json \
+  -DMAX_REGRESSION_PERCENT=10 -P lib/cmake/benchmark/CompareResults.cmake
+```
+
+This compares median end-to-end time; the threshold is optional and must account for
+noise. Google Benchmark results use its official `tools/compare.py` through
+`boilerplate_add_google_comparison()` ([API](lib/README.md)); Python and upstream
+Python requirements are needed only for that optional comparison tool. Build policy,
+process harness, matrix and simple comparison are implemented in CMake.
+
+## Containers
+
+Docker is deliberately **outside** the CMake capability graph. The Dockerfile consumes
+the same public presets/install rules as a host build and has four explicit stages:
+`dev -> build -> test -> runtime`. The default base is `debian:trixie-slim`: the dev
+stage installs the normal GCC/Clang/CMake/Ninja toolchain plus analysis, coverage and
+AFL++ tools from Debian packages, while the runtime stays on the same glibc family.
+The runtime stage copies the CMake install tree; it does not know the project's internal
+build-directory layout. Override `DEBIAN_IMAGE` at Docker build time if another Debian
+13-compatible base is desired.
+
+Native Bash and PowerShell wrappers keep common container commands short. The host
+only needs Bash or PowerShell and Docker (or Podman); Python and CMake run inside the
+image, not as prerequisites for the wrapper.
+
+```sh
+bash tools/container.sh dev
+bash tools/container.sh dev --base-image debian:trixie-slim
+bash tools/container.sh shell
+bash tools/container.sh test --preset app-release
+bash tools/container.sh build --preset app-release
+bash tools/container.sh run --no-build -- --example "argument with spaces"
+bash tools/container.sh clean
+```
+
+PowerShell uses native parameter names:
+
+```powershell
+./tools/container.ps1 dev
+./tools/container.ps1 test -Preset app-release
+./tools/container.ps1 shell -NoBuild
+./tools/container.ps1 run -NoBuild -AppArgs @('--example', 'argument with spaces')
+./tools/container.ps1 clean
+```
+
+Both wrappers support an image name (`--image` / `-Image`), an engine executable
+(`--docker` / `-Docker`), and build flags (`--pull` / `-Pull`, `--no-cache` / `-NoCache`).
+The default image name is `cmake-boilerplate`; dev/test stages use its `:dev`/`:test`
+tags. `shell` and `run` build their image first unless `--no-build` / `-NoBuild` is set.
+`clean` removes these three local image tags. Engine failures return a nonzero exit code.
+
+`--preset` is simply forwarded as `CMAKE_PRESET` to the Docker build. Use another
+preset when the image contains the corresponding toolchain/dependencies. `.dockerignore`
+keeps host build trees, profiles and a local vcpkg checkout out of the context. Docker
+is optional; no configure/build/test target requires a Docker daemon.
+
+## Validation and platform limits
+
+`boilerplate_check_cmake` builds a differently named generic fixture, tests installed
+shared/static packages after relocation, checks late PGO source dependencies, and then
+runs the two intentionally different example-library package/relocation consumers.
+`boilerplate_harness_checks` covers quoted arguments, environment, cwd, warmups,
+repetitions, JSON output, process failures and timeout propagation.
+Linux/Clang/GCC are exercised locally. Windows/macOS paths and custom multi-config
+builds are supported by design; they still need native platform CI before claiming
+platform validation. Docs, packaging and the external container workflow remain optional.
+
+### vcpkg registry checkout preflight
+
+`build_all.*` validates the manifest `builtin-baseline` against the Git checkout at
+the resolved vcpkg root before configuring a vcpkg preset. A shallow or stale checkout is
+reported with a concrete `git fetch` repair command instead of failing later from
+inside `vcpkg.cmake`.
+
+### Export libraries as vcpkg ports
+
+The library boilerplate can generate local or archive-backed overlay ports with
+`boilerplate_vcpkg_port()`, including triplet-controlled shared/static builds and
+CMake package fixups. See [vcpkg packaging](lib/README.md#publishing-libraries-through-vcpkg)
+for the API and ready-to-install `library1` / `library2` examples.
+
+Project-owned overlays live in `vcpkg/ports/` and `vcpkg/triplets/`, registered by
+`vcpkg-configuration.json`. Existing vcpkg presets pick them up through the root
+manifest; `vcpkg-linux-shared` demonstrates the custom Linux shared triplet.
+See [the overlay layout and commands](vcpkg/README.md).
+
+### Prepare a development host
+
+Use `./setup-host.sh --install --profile dev` on Linux/macOS or
+`./setup-host.ps1 -Install -Profile dev` on Windows to install missing build,
+editor, analysis, formatting, documentation and packaging tools plus vcpkg. Activate
+`out/host-tools/env.sh` (Unix) or `out/host-tools/env.ps1` (PowerShell) afterwards.
+The installers use only Bash/PowerShell; there is no Python, pip or venv bootstrap.
+`--dry-run` / `-DryRun` shows commands; `--check` / `-Check` reports missing tools.
+Profiles `minimal`, `dev` (default), and `ci` share one tool matrix. Every run reports
+what was already available, what was installed and what is still missing.
+The same entry points are available under `scripts/`.
+The benchmark/process harness runs in CMake; bootstrap does not check Python.
+See [host setup](scripts/README.md) for package managers, the tool matrix and
+separately provisioned Python/SDK workflows.
+
+
+
+### Visual Project scheme
+
+```mermaid
+
+flowchart LR
+    subgraph Build["Build artifacts"]
+        APP["TEST_PROJECT"]
+        L1["library1_shared"]
+        L2["library2_shared"]
+        L1S["library1_shared_smoke"]
+        L2S["library2_shared_smoke"]
+        AC["application_checks"]
+
+        APP --> L1
+        APP --> L2
+        L1S --> L1
+        L2S --> L2
+    end
+
+    subgraph Testing["Testing"]
+        CHECK["check"]
+        BCHECK["boilerplate_check"]
+        BTESTS["boilerplate_tests"]
+
+        CHECK --> BCHECK
+        BCHECK --> BTESTS
+
+        BTESTS --> APP
+        BTESTS --> AC
+        BTESTS --> L1S
+        BTESTS --> L2S
+    end
+
+    subgraph Regression["Infrastructure regressions"]
+        FULL["boilerplate_check_full"]
+        CMAKE["boilerplate_check_cmake"]
+        EXEC["boilerplate_check_execution_model"]
+        DELIVERY["boilerplate_check_delivery"]
+
+        CUDA["boilerplate_check_cuda"]
+        SHADERS["boilerplate_check_shaders"]
+        FLOW["boilerplate_check_control_flow"]
+
+        FULL --> CMAKE
+        FULL --> EXEC
+        FULL --> DELIVERY
+    end
+
+    subgraph Infrastructure["Project infrastructure"]
+        CONFIG["boilerplate_config"]
+        BUILDINFO["boilerplate_build_info<br/>INTERFACE"]
+    end
+```
+
+
+
+### Capablity graph
+
+```mermaid
+flowchart TB
+    FULL["full"]
+    DEV["developer"]
+    QUALITY["quality"]
+    DIST["distribution"]
+    CI["ci"]
+
+    FULL --> DEV
+    FULL --> QUALITY
+    FULL --> DOCS
+    FULL --> DIST
+
+    DEV --> COMPILE["compile-commands"]
+    DEV --> CACHE["compiler-cache"]
+    DEV --> FORMAT["formatting"]
+    DEV --> STATIC["static-analysis"]
+    DEV --> TEST["testing"]
+    DEV --> BUILDINFO["build-info"]
+    DEV --> DIAG["diagnostics"]
+
+    QUALITY --> TEST
+    QUALITY --> PROP["property-testing"]
+    QUALITY --> FUZZ["fuzzing"]
+    QUALITY --> STATIC
+
+    PROP --> TEST
+    FUZZ --> TEST
+    COVERAGE["coverage-report"] --> TEST
+
+    DIST --> BUILDINFO
+    DIST --> REPRO["reproducible-build"]
+    DIST --> PACKAGE["packaging"]
+    DIST --> DIAG
+
+    CI --> COMPILE
+    CI --> TEST
+    CI --> STATIC
+    CI --> BUILDINFO
+    CI --> DIAG
+
+    MIN["project-minimal"]
+    CUDA["cuda"]
+    WEB["web-deployment"]
+    DOCS["docs"]
+
+```
+
+
+### Configure/finalize semantics
+
+```mermaid
+flowchart LR
+    subgraph Configure["configure phase"]
+        CC["compile-commands"]
+        CACHE["compiler-cache"]
+        SA["static-analysis"]
+        TEST["testing"]
+        REPRO["reproducible-build"]
+        INFO["build-info"]
+        CUDA["cuda"]
+    end
+
+    subgraph Targets["project target graph"]
+        TARGETS["add_library / add_executable / policies / registration"]
+    end
+
+    subgraph Finalize["finalize phase"]
+        FORMAT["formatting"]
+        SA2["static-analysis"]
+        TEST2["testing"]
+        PROP["property-testing"]
+        FUZZ["fuzzing"]
+        COV["coverage-report"]
+        DOCS["docs"]
+        PACKAGE["packaging"]
+        DIAG["diagnostics"]
+        WEB["web-deployment"]
+    end
+
+    Configure --> TARGETS
+    TARGETS --> Finalize
+```
+# CUDA target profiles
+
+The `cuda` project capability enables the language before targets are created.
+The `cuda` target policy configures individual targets. Ordinary projects do not
+discover or require the CUDA Toolkit unless they enable that capability.
+
+```cmake
+include(cmake/Boilerplate.cmake)
+boilerplate_project(TOP_LEVEL_CAPABILITIES developer cuda)
+
+boilerplate_add_library(gpu_compute
+  SOURCES src/kernels.cu src/device_functions.cu src/host.cpp
+  INCLUDE_DIR include
+  POLICIES runtime-cuda cuda-profiled)
+
+boilerplate_add_executable(compute_demo
+  SOURCES src/main.cpp
+  LIBRARIES gpu_compute::gpu_compute
+  POLICIES runtime-cuda)
+boilerplate_finalize_project()
+```
+
+`runtime-cuda` composes `runtime` and `cuda`, resetting CPU tuning through the
+runtime's `minimal` baseline. The plain `cuda` policy preserves existing target
+settings and validates compatibility. Both use NVIDIA nvcc; Clang's CUDA driver
+is not currently supported by these policies.
+
+| Policy | Effect |
+| --- | --- |
+| `cuda` | CUDA standard/runtime properties and separate device compilation |
+| `runtime-cuda` | `runtime` + `cuda` |
+| `cuda-debug` | CUDA device debugging (`-G`) and debug symbols |
+| `cuda-profiled` | CUDA line information without enabling device debugging |
+| `cuda-fast-math` | Explicit opt-in to nvcc's fast math semantics |
+
+Debug and profiled policies override each other's device debug/line-info choices.
+Fast math is OFF by default and can change numerical results. nvcc's device debug
+mode disables device optimizations by default; use line information for profiling.
+See the [NVIDIA compiler options](https://docs.nvidia.com/cuda/cuda-compiler-driver-nvcc/).
+
+Defaults:
+
+- `BOILERPLATE_CUDA_STANDARD=20` (supported: 17, 20; independent of C++23 host code).
+- `BOILERPLATE_CUDA_ARCHITECTURES=native` (use explicit architectures for CI/distribution).
+- `BOILERPLATE_CUDA_SEPARABLE_COMPILATION=ON` (cross-file device calls/device linking).
+- `BOILERPLATE_CUDA_RUNTIME_LIBRARY=Static` (`Static`, `Shared`, `None`).
+
+Per-target settings use the same `POLICY_OPTIONS` mechanism as CPU policies:
+
+```cmake
+boilerplate_add_executable(gpu_tool SOURCES main.cu
+  POLICIES runtime-cuda
+  POLICY_OPTIONS CUDA_STANDARD 17 CUDA_RUNTIME_LIBRARY Shared CUDA_LINEINFO ON)
+set_property(TARGET gpu_tool PROPERTY CUDA_ARCHITECTURES "75;86")
+```
+
+Other target keys are `CUDA`, `CUDA_SEPARABLE_COMPILATION`, `CUDA_DEVICE_DEBUG`
+and `CUDA_FAST_MATH`. `minimal` resets CUDA enablement and device flags. Architecture
+lists use the native [CMake CUDA_ARCHITECTURES property](https://cmake.org/cmake/help/latest/prop_tgt/CUDA_ARCHITECTURES.html).
+`None` runtime linkage is an advanced choice: the caller must supply required runtime
+symbols. CUDA toolkit/host-compiler/architecture compatibility still applies.
+
+Select a toolkit or supported host compiler on the initial configure with
+`CMAKE_CUDA_COMPILER` / `CMAKE_CUDA_HOST_COMPILER`. Without a GPU/driver, avoid
+`native` and pass e.g. `-DBOILERPLATE_CUDA_ARCHITECTURES=75`. The example architecture
+is a build-check baseline, not a recommendation for all applications.
+
+C++ warning flags are scoped to C++ compilation; CUDA-specific flags are scoped
+to CUDA. CPU LTO/PGO, sanitizers, CFI/CFG, hardening and CPU-specific tuning on a CUDA
+target fail with a configure-time explanation. Keep such policies on separate CPU
+targets; they are not CUDA device instrumentation. This restriction does not make
+arbitrary instrumented CPU dependencies compatible with nvcc's linker automatically.
+
+## Validation
+
+From the repository root, `app-cuda-debug` and `app-cuda-release` enable
+`developer;cuda` capabilities and select Debug/Release builds. Matching configure,
+build, test and workflow presets are available. They default to `native`
+architectures and do not apply target policies automatically: use `runtime-cuda`
+on GPU targets and add `cuda-debug` for device debugging or `cuda-profiled` for
+line information. The sample application itself remains CPU-only.
+
+```sh
+cmake --workflow --preset app-cuda-release
+# Without a working GPU/driver, configure an explicit architecture instead:
+cmake --preset app-cuda-debug -DBOILERPLATE_CUDA_ARCHITECTURES=75
+cmake --build --preset app-cuda-debug
+ctest --preset app-cuda-debug
+cmake --build --preset app-cuda-debug --target boilerplate_check_cuda
+```
+
+The CUDA fixtures can also be checked from an ordinary CPU configuration:
+
+```sh
+cmake --preset app-debug
+cmake --build --preset app-debug --target boilerplate_check_cuda
+# Standalone, with an optional explicit host compiler:
+cmake -DCHECK_BINARY=/tmp/cuda-check -DCHECK_CUDA_HOST_COMPILER=/path/to/g++ \
+  -P lib/tests/cmake/verify_cuda.cmake
+```
+
+The check uses real nvcc, shared/static libraries containing both C++ and CUDA,
+cross-file device calls, executable device linking, static/shared CUDA runtime
+selection and all three device flag profiles. Host-only smoke executables run
+without launching a kernel. It also checks rejection of missing language setup,
+CPU LTO/sanitizers and unsupported CUDA standards. `CHECK_GENERATOR=Ninja Multi-Config`
+selects the multi-config check. GPU execution and numerical correctness require
+application-specific tests on a machine with a working NVIDIA driver/GPU.
+
+# Shaders, plugins and application delivery
+
+These helpers are included by `Boilerplate.cmake`. Ordinary inclusion does not
+search for shader compilers or deployment tools. All workflows use native CMake;
+Python is not required.
+
+## Shader compilation
+
+```cmake
+boilerplate_add_executable(viewer SOURCES main.cpp)
+boilerplate_add_glsl_shaders(viewer
+  NAME forward
+  SOURCE_DIR shaders
+  SOURCES mesh.vert mesh.frag
+  INCLUDE_DIRS shaders/include
+  DEFINES LIGHT_COUNT=4
+  COPY_TO_RUNTIME)
+boilerplate_add_glsl_shaders(viewer
+  NAME shadow
+  SOURCE_DIR shaders
+  SOURCES mesh.vert
+  INCLUDE_DIRS shaders/include
+  DEFINES SHADOW_PASS=1
+  COPY_TO_RUNTIME)
+
+boilerplate_add_hlsl_shaders(viewer
+  NAME tonemap
+  SOURCE_DIR shaders
+  SOURCES tonemap.hlsl
+  PROFILE ps_6_0 ENTRY_POINT main
+  FORMAT DXIL # or SPIRV, with a DXC build supporting SPIR-V
+  COPY_TO_RUNTIME)
+```
+
+Each call declares a named variant. A name must be unique within a target.
+`boilerplate_add_shaders()` is the common API with `LANGUAGE GLSL|HLSL`.
+GLSL prefers `glslc`, then `glslangValidator`; HLSL uses `dxc`.
+`COMPILER` selects a compiler path/name; `BACKEND glslc|glslang|dxc` is useful for
+wrappers or explicitly selecting a GLSL backend. The GLSL wrapper also honors
+`Vulkan_GLSLC_EXECUTABLE` when no backend/compiler is explicitly selected.
+GLSL can discover supported shader suffixes recursively when `SOURCES` is omitted;
+HLSL requires explicit sources sharing the specified profile and entry point.
+
+`DEFINES`, `INCLUDE_DIRS` and `OPTIONS` are lists. `DEPENDS` accepts extra files or
+generator targets, such as a target producing an include before the first build.
+Compiler-generated depfiles track transitive includes on subsequent builds.
+Known absolute source/include prefixes are escaped for directories containing
+spaces. Keep transitive include filenames themselves free of whitespace: shader
+compiler depfile formats do not consistently preserve those filename boundaries.
+DXC needs separate dependency-generation and compilation invocations.
+See the [DXC option definitions](https://github.com/microsoft/DirectXShaderCompiler/blob/main/include/dxc/Support/HLSLOptions.td).
+
+Outputs are `<OUTPUT_DIR>/<config>/<variant>/<source-relative-path>.spv|.dxil`;
+the default output directory is `<binary-dir>/shaders/<target>`. The unnamed
+`default` variant omits its variant subdirectory. Debug and Release have separate
+outputs. Files outside `SOURCE_DIR` and duplicate output paths are rejected.
+The helper appends outputs to `BOILERPLATE_SHADER_OUTPUTS` on the owner target;
+use `TARGET_GENEX_EVAL` when evaluating that property inside generator expressions.
+
+Building the owner or `<target>_shaders` builds all variants. With `COPY_TO_RUNTIME`,
+copies under `<executable-dir>/shaders/<variant>` are refreshed even when no C++
+file changed; deleted copies are restored on the next build. Register shaders
+before calling `boilerplate_install_application()` to install their binaries too.
+
+## Plugins and ABI
+
+```cmake
+boilerplate_add_plugin(renderer_plugin
+  SOURCES plugin.cpp
+  INCLUDE_DIRS include
+  LIBRARIES renderer_core::renderer_core
+  POLICIES minimal hardening)
+```
+
+This creates a `MODULE` library with hidden visibility, PIC and the normal target
+policy machinery. Include the generated `renderer_plugin_export.h` and mark the
+C entry point with `RENDERER_PLUGIN_EXPORT`. The binary has no `lib` prefix and
+uses the platform's module suffix. Windows build-tree DLL dependencies known to
+CMake are copied beside the plugin. Load the module at runtime; do not link a
+host against a `MODULE` target.
+
+`examples/plugins` provides a host using `LoadLibraryExW`/`dlopen`, symbol lookup,
+ABI version/size validation, and a reload cycle. The contract passes fixed-width
+values through one C entry point and a function table; it passes no STL objects,
+exceptions or allocations across the boundary. The host retains state, finishes
+calls, discards all plugin pointers, unloads, then loads the next generation.
+
+```sh
+cmake -S . -B out/build/plugins -G Ninja -DBOILERPLATE_BUILD_EXAMPLES=ON
+cmake --build out/build/plugins --target plugin_host
+ctest --test-dir out/build/plugins -R plugin_reload --output-on-failure
+# The host accepts: plugin_host plugin [replacement-plugin] [resource-file]
+```
+
+This is an explicit reload example, not a background file watcher or an engine
+state-migration system. A threaded host must stop calls and join plugin workers
+before unloading; plugin-owned objects must be destroyed while its code is loaded.
+Pass a different file path to load a replacement binary. Platform/architecture and
+calling conventions still must match even with a C ABI.
+
+CFI applies within its link unit. `cfi-icall` on a host calling arbitrary plugin
+function pointers is not automatically compatible with a dynamically loaded module.
+The example uses `minimal`; choose an explicit boundary strategy before applying
+CFI to a real plugin host. The plugin helper rejects diagnostic CFI because its
+UBSan runtime would need explicit integration with the host; trap-mode internal
+CFI and Windows CFG remain available.
+
+## Installed application layout
+
+```cmake
+boilerplate_add_executable(editor SOURCES main.cpp LIBRARIES engine_core::engine_core)
+# Register shaders here, if any.
+boilerplate_install_application(editor
+  LIBRARIES engine_core::shared renderer_core::shared
+  PLUGINS renderer_plugin
+  RESOURCE_DIRS assets
+  RUNTIME_DIRS "${vendor_runtime_directory}")
+```
+
+Do not also request the simple `INSTALL` option on the executable: this helper
+owns its installation. All destinations follow relative `GNUInstallDirs` paths:
+
+| Artifact | Destination under the installation prefix |
+| --- | --- |
+| Executable and dependent Windows DLLs | `bin/` |
+| Shared libraries on Linux/macOS | `lib/` (or configured `CMAKE_INSTALL_LIBDIR`) |
+| Plugins | `lib/<target>/plugins/` |
+| Contents of resource directories | `share/<target>/` |
+| Compiled shader variants | `share/<target>/shaders/` |
+
+`LIBRARIES` explicitly lists owned shared dependencies, including transitive ones;
+aliases are accepted. Static libraries need no runtime installation. `PLUGINS`
+lists modules loaded dynamically. External dependencies of all registered binaries
+are collected using CMake's native runtime dependency scanner. Imported shared
+targets may also be listed explicitly. OS libraries are excluded by default;
+`PRE_EXCLUDE_REGEXES` and `POST_EXCLUDE_REGEXES` extend the filters, and
+`RUNTIME_DIRS` provides search directories. Missing/conflicting dependencies fail
+installation. See [CMake runtime dependency sets](https://cmake.org/cmake/help/latest/command/install.html#runtime-dependency-set).
+
+On Linux, runtime collection requires `patchelf`: installed libraries receive
+`$ORIGIN` search paths so transitive third-party dependencies resolve after moving
+the package. Only files recorded in the current installation manifest are modified.
+Owned executables/plugins receive relative install RPATHs. macOS external libraries
+must already use relocatable `@rpath`/`@loader_path` install names; arbitrary vendor
+framework rewriting, app bundles, signing and notarization are outside this helper.
+Qt applications should also use `boilerplate_enable_qt_deployment()`.
+
+`NO_RUNTIME_DEPENDENCIES` disables external scanning and fixup; explicit target and
+resource installation still works. Cross compilation requires this option and a
+target-specific dependency packaging setup. `BOILERPLATE_INSTALL=OFF` disables
+installation. Resources are copied during install, so changing them needs only a
+new install. Build before installing; `cmake --install` does not build targets.
+
+```sh
+cmake --build out/build/plugins --parallel
+cmake --install out/build/plugins --prefix out/stage --component Runtime
+```
+
+The same Runtime rules are used by CPack. Resolve resource/plugin locations from
+the executable or explicit application settings, not the working directory.
+The helper exposes `BOILERPLATE_INSTALL_PLUGIN_DIR` and
+`BOILERPLATE_INSTALL_RESOURCE_DIR` target properties for project-generated config.
+
+## Regression checks
+
+```sh
+cmake --build out/build/plugins --target boilerplate_check_delivery
+cmake --build out/build/plugins --target boilerplate_check_shaders
+```
+
+Both checks exercise Ninja and Ninja Multi-Config. Delivery checks ABI mismatch,
+missing entry point, reload, owned and transitive external libraries, resources,
+and launching a relocated installation after deleting the original build trees.
+Shader checks use real available compilers in paths containing spaces and exercise named variants, nested
+include edits, no-op builds, runtime copy recovery, install and configuration
+separation. A missing backend is reported as skipped; no available backend fails.
+For strict checks, run `verify_shaders.cmake` with `REQUIRE_ALL_BACKENDS=ON`.
+Linux CI installs all three compilers; Windows/macOS CI runs native delivery checks.
+
+
+
+# Project capabilities
+
+Project capabilities own repository/application lifecycle. They do **not** replace
+target policies.
+
+```text
+Bootstrap.cmake       pre-project toolchain/provider + in-source guard
+ProjectCapabilities  configure/finalize composition
+TargetPolicies       compile/link semantics of one real CMake target
+Workloads/Harness    execution and experiment workflows
+```
+
+Typical root:
+
+```cmake
+cmake_minimum_required(VERSION 3.26)
+include(cmake/Bootstrap.cmake)
+boilerplate_bootstrap()
+project(app VERSION 1.0 LANGUAGES CXX)
+include(CTest)
+include(cmake/Boilerplate.cmake)
+
+boilerplate_project(
+  TOP_LEVEL_CAPABILITIES developer
+  EMBEDDED_CAPABILITIES project-minimal)
+
+boilerplate_add_executable(app SOURCES src/main.cpp
+  POLICIES runtime-webserver)
+
+boilerplate_finalize_project()
+```
+
+## Primitives
+
+| Capability | Responsibility |
+| --- | --- |
+| `project-minimal` | no project-owned developer/distribution workflow |
+| `compile-commands` | exports `compile_commands.json` |
+| `compiler-cache` | configures `sccache`/`ccache` launcher when available |
+| `formatting` | `format`, `format-check`, CMake formatting aggregate targets |
+| `static-analysis` | clang-tidy/cppcheck/IWYU/clazy aggregate targets |
+| `testing` | CTest/check lifecycle (top-level CMake still calls `include(CTest)`) |
+| `property-testing` | aggregate RapidCheck/property-test lifecycle; inherits `testing` |
+| `fuzzing` | libFuzzer/AFL++/honggfuzz byte harnesses and Google FuzzTest lifecycle; inherits `testing` |
+| `coverage-report` | lcov/genhtml workflow; instrumentation is target policy `coverage` |
+| `docs` | Doxygen target over configured source roots |
+| `packaging` | component-aware CPack configuration |
+| `reproducible-build` | enables reproducible source/debug path mapping by default |
+| `build-info` | JSON manifest + `boilerplate::build_info` generated C++ header |
+| `diagnostics` | resolved project/target summary + `boilerplate_config` target |
+| `cuda` | explicitly enables/configures the CUDA language |
+| `web-deployment` | aggregate deployment for registered Emscripten targets |
+
+Compositions: `developer`, `quality`, `distribution`, `ci`, `full`.
+
+Capabilities are named compositions, not mutually-exclusive project profiles. Define
+project-local ones with `boilerplate_define_project_capability(... INHERITS ...
+CONFIGURE_HOOKS ... FINALIZE_HOOKS ...)`.
+
+## Dependency provider
+
+[Capability fixes and checks](../docs/CapabilityChecks.md) documents the tool,
+coverage, CUDA, dependency and Doxygen controls and their regression checks.
+
+`Bootstrap.cmake` exposes `BOILERPLATE_DEPENDENCY_PROVIDER`:
+`none`, `system`, `vcpkg`, `fetchcontent`, `cpm`. vcpkg toolchain selection happens
+before `project()`. `boilerplate_require_dependency()` first accepts an existing/imported
+package target; fetch providers require an explicit pinned repository/tag. Domain policies
+therefore do not know which package manager supplied Qt/Vulkan/Google packages.
+
+# Native host setup
+
+## Project initializer
+
+`cmake -DNAME=MyProject -DOUTPUT=../MyProject -P scripts/Init.cmake` creates a full
+named copy of the boilerplate using CMake alone. Quote the entire `-DOUTPUT=...`
+argument when a path contains spaces. The output directory must be absent or empty;
+existing projects, including directories containing only hidden files, are rejected.
+
+`template-files.txt` is generated from `git ls-files` through the include/exclude
+rules in `TemplatePolicy.cmake`. Unclassified tracked files cause an error until
+the policy explicitly includes or excludes them. Untracked files never enter the
+payload. Add new source files to Git's index, then update and check the manifest:
+
+```sh
+cmake -DACTION=update -P scripts/TemplateManifest.cmake
+cmake -P scripts/TemplateManifest.cmake
+```
+
+CI checks for missing/extra entries, ordering and duplicates. Manifest maintenance
+requires Git; project generation still works from an unpacked archive with CMake
+alone. Unlisted files are never copied, and all manifest entries are validated
+before the output is created. `template-identity.json` records the current
+project identity so a generated project can also serve as a template. Identity
+substitutions are restricted to known project declarations and container settings;
+the initializer does not replace arbitrary substrings throughout C++/CMake code.
+
+Generation does not initialize Git, fetch dependencies or install host tools. The
+generated project keeps the bootstrap scripts and normal CMake/vcpkg workflows.
+
+The integration check generates a project with a different name, verifies identity
+and overwrite protection, then configures, builds, runs CTest and installs it:
+
+```sh
+cmake -DCHECK_BINARY=/tmp/fresh-template-check -P scripts/test-init.cmake
+```
+
+Use a fresh test directory. Ninja and a native C++ compiler are required for this
+check; `.github/workflows/template.yml` runs it on Linux, Windows and macOS.
+
+## Host bootstrap
+
+The installers are Bash 3.2+ on Linux/macOS and Windows PowerShell 5.1+ / PowerShell
+7 on Windows. They do not use Python, pip or a virtual environment. CMake and Ninja
+are installed through the native package manager.
+
+Linux / macOS:
+
+```sh
+./setup-host.sh --dry-run --profile dev
+./setup-host.sh --install --profile dev
+source out/host-tools/env.sh
+./setup-host.sh --check
+cmake --preset app-debug
+cmake --build --preset app-debug
+```
+
+Windows:
+
+```powershell
+.\setup-host.ps1 -DryRun -Profile dev
+.\setup-host.ps1 -Install -Profile dev
+. .\out\host-tools\env.ps1
+.\setup-host.ps1 -Check -Profile dev
+cmake --preset vcpkg-windows-shared
+cmake --build --preset vcpkg-windows-shared
+```
+
+`--dry-run` prints commands without installing packages or writing files.
+`--check` reports missing native tools and returns nonzero if setup is incomplete.
+`--install` may request sudo/UAC. No shell startup files are edited.
+
+The root scripts and `scripts/setup-host.sh` / `scripts/setup-host.ps1` are equivalent
+entry points. PowerShell accepts `-Install`, `-Check`, `-DryRun`, `-Profile`,
+`-ToolsDir`, `-VcpkgRoot` and the older double-dash spellings.
+The legacy `devenv_and_run.sh` and `docker_devenv.sh` now forward to this bootstrap;
+they require an explicit mode and no longer configure editors, shells or repositories.
+
+| Profile | Capabilities |
+| --- | --- |
+| `minimal` | Git, CMake >= 3.26, Ninja, native C++ compiler, vcpkg and Unix port-build prerequisites |
+| `dev` (default) | Minimal plus editor, analysis, cache, PGO/coverage, docs, shader, packaging and fuzzing tools |
+| `ci` | Dev without clangd, clang-format, Clazy, docs and fuzzing tools |
+
+Profiles select rows from the same table on both platforms. Unsupported packages
+are marked `N/A`; `compiler` means the native C++ toolchain (Visual Studio on Windows,
+Xcode command-line tools on macOS). Every audit reports `ALREADY`, `INSTALLED`, and
+`MISSING`, followed by counts. CMake versions below 3.26 count as missing. Install
+requests only missing/outdated tools, reuses vcpkg, and audits again afterwards.
+A fully provisioned repeat run makes no package-install or vcpkg-bootstrap calls.
+Activation files are regenerated; source them explicitly in the current shell.
+
+OS/distribution and selected package manager are printed before the plan. Setup
+does not add package repositories, change login shells, or edit persistent PATH.
+It prints installation commands before running them. Install mode explicitly
+authorizes package-manager transactions; check and dry-run do not mutate the host.
+
+## Prerequisites and package managers
+
+- Debian/Ubuntu: apt, with native compiler/build prerequisites installed by setup.
+- Fedora: dnf.
+- Arch: pacman. Update your system normally first; setup does not refresh Arch
+  databases independently or perform a full system upgrade.
+- macOS: existing [Homebrew](https://brew.sh) and Xcode Command Line Tools
+  (`xcode-select --install`). The system Bash can run setup. The activation file
+  exposes Homebrew LLVM tools on PATH.
+- Windows: existing [winget / App Installer](https://learn.microsoft.com/en-us/windows/package-manager/winget/).
+  Setup installs the Visual Studio 2022 C++ Build Tools workload and recommended
+  SDK components, or adds the workload to an existing Visual Studio installation.
+  Finish any requested reboot. Activation enters the x64 VS developer shell.
+
+If PowerShell execution policy blocks the script, launch it with
+`powershell -ExecutionPolicy Bypass -File .\setup-host.ps1 --install`; activate
+`env.ps1` in a shell with an appropriate execution policy.
+
+## Tools
+
+The shared package matrix is [host-tools.txt](host-tools.txt). It covers Git,
+CMake (CTest/CPack), Ninja, Clang, clangd, clang-tidy, clang-format, LLD, ccache,
+sccache, cppcheck, Clazy, LLVM coverage/PGO tools, lcov/genhtml, Doxygen, Graphviz,
+shader compilers, platform packaging tools and Unix fuzzing backends. Windows
+shader tools use the Vulkan SDK package; packaging uses NSIS. Linux adds patchelf
+and RPM tools. Unsupported native tools are marked `N/A`.
+
+CMake must be at least 3.26. An older distribution package is reported as incomplete;
+upgrade through your package manager or install an official native CMake release.
+There is no pip fallback. Existing executable paths are reused, so setup is not a
+global upgrade command. Package versions are selected by the configured repositories.
+
+Bootstrap does not require Python or explicitly invoke/install it. Transitive
+dependencies are handled by the system package manager; a native tool package may
+bring Python as a dependency. apt recommendations and DNF weak dependencies are
+disabled, but required dependencies are not filtered.
+
+Package errors do not prevent attempts to install the remaining tools. The final
+exit status is nonzero if a package failed or an expected tool is missing.
+`--dry-run` prints the intended commands; it does not certify that every package
+can be installed.
+
+## Python is a separate, optional workflow
+
+The process/benchmark harness is implemented in CMake. Host setup, normal builds,
+CTest, PGO, install/package and generated checks do not require Python. Install
+Python 3 separately only for optional statistics/comparison tooling. Bootstrap does
+not discover or check Python.
+
+`cmake-format`, `gcovr`, the `iwyu_tool` runner and Emscripten also need Python;
+they are outside host setup and are listed as separate tools. The former
+`--with-emscripten` flag has been removed. Provision those workflows separately
+if you choose to install Python.
+
+## SDKs and libraries
+
+CUDA and standalone DXC are not installed automatically. Use their
+vendor installers if those capabilities are needed. Drivers remain OS-managed.
+Qt, Vulkan/OpenGL libraries, GoogleTest, RapidCheck and Google Benchmark are project
+dependencies managed by vcpkg manifest features/presets. Installing a particular
+port may have its own host-tool dependencies; that is separate from host setup.
+
+## Locations and repeat runs
+
+- vcpkg defaults to `$VCPKG_ROOT` or `~/vcpkg`. Override with
+  `--vcpkg-root /path/to/vcpkg`. Existing checkouts are reused without pulling or
+  resetting. A new checkout uses the upstream default branch.
+- The repository's `vcpkg/` contains overlays and is rejected as a checkout path.
+- Activation files live in `out/host-tools`; override with `--tools-dir PATH`.
+- The previous Python setup's venv, if present, is no longer used or placed on
+  PATH. No existing user environments or Python installations are removed.
+- Unix `--manager apt|dnf|pacman|brew` can inspect another platform's dry-run plan.
+  Installation rejects a manager that does not match the host.
+
+Offline tests also use only native shells:
+
+```sh
+bash scripts/test-setup-host.sh
+```
+
+```powershell
+.\scripts\test-setup-host.ps1
+```
+
+The shell tests run with a minimal PATH containing no Python and mock package
+managers. Neither test suite installs real packages. CI runs the native tests on
+Linux, macOS and Windows.
+
+
+
+# Project vcpkg overlays
+
+This directory holds version-controlled project configuration. Install the vcpkg
+package manager separately (for example `~/vcpkg` or `external/vcpkg`) and use
+`VCPKG_ROOT` or the boilerplate's automatic discovery.
+
+- `ports/`: project-owned overlay ports. `library1` and `library2` build from this
+  checkout using relative paths and share the existing library install rules.
+- `triplets/`: custom shared-library settings for Linux, Windows and macOS,
+  without overriding built-in triplets.
+- `../vcpkg-configuration.json`: registers both overlays for manifest installs.
+- `../vcpkg.json`: dependencies/features and the pinned builtin registry baseline.
+- `../CMakePresets.json`: chooses the provider, build settings and target triplet.
+
+From the repository root:
+
+```sh
+cmake --preset vcpkg-release
+cmake --preset vcpkg-linux-shared
+cmake --build --preset vcpkg-linux-shared
+```
+
+The root project builds the example libraries via `add_subdirectory`, so its
+manifest deliberately does not depend on its own ports. To install those ports
+independently:
+
+```sh
+vcpkg install library1 library2 --classic --overlay-ports=vcpkg/ports
+```
+
+An external manifest consumer must register this checkout's `vcpkg/ports` in its
+own configuration and add the desired libraries to its dependencies. Local ports
+reference mutable checkout sources: after edits, remove/reinstall the packages
+with `--binarysource=clear` to avoid stale cached binaries.
+
+For portable release ports, use `boilerplate_vcpkg_port()` with URL/SHA512 as
+explained in [the library documentation](../lib/README.md#publishing-libraries-through-vcpkg).
+Generated ports remain in the build directory for review before copying them
+into `ports/`; ordinary configuration does not rewrite tracked port files.
+
+See the [vcpkg configuration reference](https://learn.microsoft.com/en-us/vcpkg/reference/vcpkg-configuration-json).
+
+## Shared-library triplets
+
+| Platform | Triplet | Configure/build preset |
+| --- | --- | --- |
+| Linux x64 | `x64-linux-boilerplate-shared` | `vcpkg-linux-shared` |
+| Windows x64 (MSVC) | `x64-windows-boilerplate-shared` | `vcpkg-windows-shared` |
+| macOS Intel | `x64-osx-boilerplate-shared` | `vcpkg-macos-x64-shared` |
+| macOS Apple Silicon | `arm64-osx-boilerplate-shared` | `vcpkg-macos-arm64-shared` |
+
+Run `cmake --preset <preset>` followed by `cmake --build --preset <preset>`
+on the corresponding platform. Windows requires an x64 Visual Studio developer
+shell (or an IDE-configured MSVC environment). macOS requires Xcode command-line
+tools; each macOS preset selects a single matching application/dependency
+architecture, overriding the inherited universal-binary setting.
+
+All these triplets request shared dependencies and build both Debug and Release
+packages. Windows uses the dynamic MSVC runtime. See the official
+[triplet variables](https://learn.microsoft.com/en-us/vcpkg/users/triplets).
+# Repository structure
+
+```text
+.
+├── CMakeLists.txt                 # full product/workspace composition root
+├── cmake/                         # execution/application layer; depends on lib/cmake
+│   ├── Bootstrap.cmake            # facade over the standalone core bootstrap
+│   ├── Boilerplate.cmake          # full facade: core + semantic execution layer
+│   ├── SemanticTargets.cmake      # shared semantic-artifact mechanics
+│   ├── Runtime.cmake              # private runtime images
+│   ├── Application.cmake          # hosted application images + happy-path sugar
+│   ├── Hosting.cmake              # HOST artifact + typed hosting edges
+│   ├── Plugins.cmake              # runtime-loaded extensions
+│   ├── Deployment.cmake           # application/host private deployment closure
+│   ├── Delivery.md
+│   └── host/                      # native generic app-host payload + bootstrap ABI
+├── lib/
+│   ├── CMakeLists.txt             # standalone reusable-library entry point
+│   ├── CMakePresets.json
+│   ├── README.md                  # library/core API reference
+│   ├── cmake/                     # independently reusable core; no host/app includes
+│   │   ├── Bootstrap.cmake
+│   │   ├── Boilerplate.cmake
+│   │   ├── build/                # profiles, target policies, artifact roles, matrix
+│   │   ├── testing/              # CTest, fuzzing, coverage, workload declarations
+│   │   ├── benchmark/            # process harness, scenarios, comparison, PGO runner
+│   │   ├── packaging/            # library exports, runtime delivery, CPack, vcpkg ports
+│   │   ├── dependencies/         # providers and vcpkg discovery
+│   │   ├── platforms/            # runtime, CUDA, Qt, graphics/shader policies
+│   │   ├── project/              # lifecycle, developer tools, generated metadata
+│   │   └── docs/                 # capability, CUDA and delivery guides
+│   ├── library1/
+│   ├── library2/
+│   ├── bench/
+│   └── tests/                     # only library/core regressions
+├── src/                           # replaceable sample standalone executable
+├── tests/
+│   └── cmake/                     # full execution/application regression fixtures
+├── examples/                      # allocator, Qt and generic plugin-host examples
+└── tools/
+```
+
+The dependency direction is one-way: the root `cmake/` execution layer consumes
+`lib/cmake/`, never the reverse. `lib/` can therefore be copied or configured as a
+standalone library workspace. The full framework keeps the same core policies and
+project capabilities, then adds hosted applications, runtimes, plugins, process
+hosts and deployment topology only when that facade is included.
+
+The execution graph keeps composition separate from placement. `APPLICATION ->
+PLUGIN` is an extension-set edge; `HOST -> APPLICATION` and `HOST -> PLUGIN` are
+execution-placement edges. Plugins without an explicit host inherit the application's
+hosts (co-hosted/in-process by topology). Explicit plugin hosts override that default
+placement and are pulled into the application's deployment closure automatically.
+
+
+<img width="1777" height="2820" alt="cmake_boilerplate_capabilities_graph" src="https://github.com/user-attachments/assets/016d781b-0562-4f62-b26e-aed13e70cf81" />
 
